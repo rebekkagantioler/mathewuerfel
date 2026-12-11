@@ -16,6 +16,50 @@ create table if not exists public.student_profiles (
 alter table public.student_profiles enable row level security;
 revoke all on table public.student_profiles from anon, authenticated;
 
+-- Device credentials grant access to one learning profile. Binding each
+-- credential to the current PIN hash revokes it when the PIN changes.
+create table if not exists public.student_profile_devices (
+  profile_id uuid not null references public.student_profiles(id) on delete cascade,
+  token_hash bytea primary key,
+  pin_hash text not null
+);
+alter table public.student_profile_devices enable row level security;
+revoke all on table public.student_profile_devices from anon, authenticated;
+
+create or replace function public.student_profile_credential_matches(p_id uuid, p_pin_hash text, p_credential text)
+returns boolean language sql stable set search_path = public, extensions as $$
+  select case
+    when p_credential ~ '^[0-9]{6,}$' then p_pin_hash = crypt(p_credential, p_pin_hash)
+    when p_credential ~ '^device_[0-9a-f]{64}$' then exists (
+      select 1 from public.student_profile_devices d
+      where d.profile_id = p_id and d.token_hash = digest(p_credential, 'sha256')
+        and d.pin_hash = p_pin_hash
+    )
+    else false
+  end;
+$$;
+revoke all on function public.student_profile_credential_matches(uuid,text,text) from public;
+
+create or replace function public.remember_student_device(p_id uuid, p_pin text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare
+  device_token text := 'device_' || encode(gen_random_bytes(32), 'hex');
+  current_pin_hash text;
+begin
+  if p_pin is null or p_pin !~ '^[0-9]{6,}$' then return null; end if;
+  select sp.pin_hash into current_pin_hash from public.student_profiles sp
+  where sp.id = p_id and sp.pin_hash = crypt(p_pin, sp.pin_hash);
+  if not found then return null; end if;
+  delete from public.student_profile_devices d
+  where d.profile_id = p_id and d.pin_hash <> current_pin_hash;
+  insert into public.student_profile_devices (profile_id, token_hash, pin_hash)
+  values (p_id, digest(device_token, 'sha256'), current_pin_hash);
+  return device_token;
+end;
+$$;
+revoke all on function public.remember_student_device(uuid,text) from public;
+grant execute on function public.remember_student_device(uuid,text) to anon, authenticated;
+
 -- The browser never receives direct access to the table. It may only call the
 -- small RPC interface below, which checks the PIN before returning or saving a
 -- profile. Use at least a six-digit PIN in the app.
@@ -62,12 +106,9 @@ security definer
 set search_path = public, extensions
 as $$
 begin
-  if char_length(p_pin) < 6 or p_pin !~ '^[0-9]+$' then
-    raise exception 'Die PIN muss mindestens sechs Ziffern haben.';
-  end if;
   return query
   select sp.id, sp.profile_data from public.student_profiles sp
-  where sp.id = p_id and sp.pin_hash = crypt(p_pin, sp.pin_hash);
+  where sp.id = p_id and public.student_profile_credential_matches(sp.id, sp.pin_hash, p_pin);
 end;
 $$;
 
@@ -102,7 +143,7 @@ as $$
 begin
   update public.student_profiles
   set profile_data = p_profile_data, updated_at = now()
-  where id = p_id and pin_hash = crypt(p_pin, pin_hash);
+  where id = p_id and public.student_profile_credential_matches(id, pin_hash, p_pin);
   return found;
 end;
 $$;

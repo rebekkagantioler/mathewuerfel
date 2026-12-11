@@ -18,7 +18,11 @@ und das zusätzliche Hash-Feld werden ergänzt.
 Beim Anlegen ist ein Passwort aus mindestens sechs Ziffern erforderlich. Neue
 Profile sind automatisch online verbunden. Auf einem weiteren Gerät „Profil
 wiederfinden“ wählen, Namen suchen und Passwort eingeben. Beim Öffnen eines
-bereits bekannten Online-Profils wird der aktuelle Stand erneut geladen.
+auf diesem Gerät angemeldeten Profils wird der aktuelle Stand ohne erneute
+PIN-Eingabe geladen. Die App speichert dafür einen Geräteschlüssel im Browser.
+Eine Passwortänderung macht bisherige Geräteschlüssel ungültig. Für bereits
+gespeicherte Profile ist nach dem Update einmalig eine Online-Anmeldung nötig.
+Dazu muss zuerst das aktualisierte `supabase/schema.sql` ausgeführt werden.
 
 In den Profileinstellungen „Rücksetzcode erstellen“ wählen und den angezeigten
 Code als Lehrperson separat aufbewahren. „Passwort vergessen?“ verlangt nach

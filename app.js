@@ -1837,7 +1837,7 @@ async function createProfileOnce(name, emoji, pin) {
     const { data, error } = await cloudClient.rpc('create_student_profile', { p_name: profile.name, p_pin: pin, p_profile_data: profile });
     if (error) return window.alert(`Das Online-Profil konnte nicht angelegt werden: ${error.message}`);
     profile.cloudId = data;
-    cloudPins.set(profile.cloudId, pin);
+    await rememberCloudDevice(profile.cloudId, pin);
   }
   profiles.push(profile);
   selectProfile(profile.id);
@@ -1860,6 +1860,28 @@ try{
     if(index>=0)profiles[index]=profile;else profiles.push(profile);
   }
 }catch{cloudQueueStorageFailed=true}
+const cloudDeviceKey=id=>`${STORAGE_KEY}:device:${id}`;
+for(const profile of profiles){
+  if(!profile.cloudId)continue;
+  try{
+    const token=localStorage.getItem(cloudDeviceKey(profile.cloudId));
+    if(/^device_[0-9a-f]{64}$/.test(token))cloudPins.set(profile.cloudId,token);
+  }catch{/* The browser may have disabled persistent storage. */}
+}
+async function rememberCloudDevice(id,pin){
+  cloudPins.set(id,pin);
+  try{
+    const {data:token,error}=await cloudClient.rpc('remember_student_device',{p_id:id,p_pin:pin});
+    if(error||!/^device_[0-9a-f]{64}$/.test(token))return;
+    localStorage.setItem(cloudDeviceKey(id),token);
+    cloudPins.set(id,token);
+  }catch{/* The current session can still use the verified PIN. */}
+}
+function forgetCloudDevice(id){
+  cloudPins.delete(id);
+  try{localStorage.removeItem(cloudDeviceKey(id))}
+  catch{/* The in-memory credential has already been cleared. */}
+}
 function persistCloudQueue(){
   try{localStorage.setItem(CLOUD_QUEUE_KEY,JSON.stringify([...pendingCloudSaves].map(([id,entry])=>[id,entry.profile])));cloudQueueStorageFailed=false}
   catch{cloudQueueStorageFailed=true}
@@ -1892,7 +1914,7 @@ function flushCloudSaves(){
       try{
         const {data,error}=await cloudClient.rpc('save_student_profile',{p_id:id,p_pin:pin,p_profile_data:entry.profile});
         if(error)throw Error('connection');
-        if(!data){cloudPins.delete(id);continue}
+        if(!data){if(cloudPins.get(id)===pin)forgetCloudDevice(id);continue}
         if(pendingCloudSaves.get(id)===entry){pendingCloudSaves.delete(id);persistCloudQueue()}
       }catch{/* The durable queue retains this snapshot for the next attempt. */}
     }
@@ -1945,59 +1967,136 @@ async function backUpProfileOnlineOnce(profile) {
   const { data, error } = await cloudClient.rpc('create_student_profile', { p_name: profile.name, p_pin: pin, p_profile_data: profile });
   if (error) return window.alert(`Die Online-Sicherung ist fehlgeschlagen: ${error.message}`);
   profile.cloudId = data;
-  cloudPins.set(data, pin);
+  await rememberCloudDevice(data,pin);
   saveProfiles();
   window.alert('Dein bisheriger Lernstand ist jetzt online gesichert.');
 }
 
 function openCloudProfile(){
   if(!cloudClient)return window.alert('Die Online-Sicherung ist noch nicht eingerichtet.');
+  if(elements.loadCloudProfile.disabled)return;
   cloudProfileMatches=[];elements.cloudProfileSearch.value='';elements.cloudProfileMatches.replaceChildren();elements.cloudSearchArea.classList.remove('hidden');elements.cloudProfileSelected.classList.add('hidden');elements.cloudProfileSelected.replaceChildren();elements.cloudProfilePin.value='';elements.cloudProfileMessage.textContent='Gib mindestens zwei Buchstaben ein, um dein Profil zu finden.';elements.cloudProfileModal.classList.remove('hidden');elements.cloudProfileSearch.focus();
 }
 async function searchCloudProfiles(){
-  const prefix=elements.cloudProfileSearch.value.trim();cloudProfileMatches=[];elements.cloudProfileMatches.replaceChildren();if(prefix.length<2){elements.cloudProfileMessage.textContent='Gib mindestens zwei Buchstaben ein.';return}
-  elements.cloudProfileMessage.textContent='Profile werden gesucht …';const {data,error}=await cloudClient.rpc('find_student_profiles',{p_prefix:prefix});
+  const prefix=elements.cloudProfileSearch.value.trim();
+  cloudProfileMatches=[];
+  elements.cloudProfileMatches.replaceChildren();
+  if(prefix.length<2){elements.cloudProfileMessage.textContent='Gib mindestens zwei Buchstaben ein.';return}
+  elements.cloudProfileMessage.textContent='Profile werden gesucht …';
+  const {data,error}=await cloudClient.rpc('find_student_profiles',{p_prefix:prefix}).then(
+    result=>result, error=>({error})
+  );
+  if(elements.cloudProfileSearch.value.trim()!==prefix||elements.cloudSearchArea.classList.contains('hidden'))return;
   if(error){elements.cloudProfileMessage.textContent='Die Profilsuche ist gerade nicht verfügbar.';return}
-  cloudProfileMatches=data||[];elements.cloudProfileMessage.textContent=cloudProfileMatches.length?'Wähle dein Profil aus.':'Kein Profil mit diesem Anfang gefunden.';
-  cloudProfileMatches.forEach(match=>{const button=document.createElement('button');button.type='button';button.className='cloud-profile-match';button.innerHTML=`<span>${profileAvatarArt({emoji:match.profile_emoji})}</span><strong>${escapeHtml(match.profile_name)}</strong><small>auswählen</small>`;button.addEventListener('click',()=>{cloudProfileMatches.forEach(item=>item.selected=false);match.selected=true;elements.cloudSearchArea.classList.add('hidden');elements.cloudProfileSelected.classList.remove('hidden');elements.cloudProfileSelected.innerHTML=`<span>${profileAvatarArt({emoji:match.profile_emoji})}</span><strong>${escapeHtml(match.profile_name)}</strong><small>ausgewähltes Profil</small>`;elements.cloudProfileMessage.textContent='Jetzt dein Passwort eingeben.';elements.cloudProfilePin.focus()});elements.cloudProfileMatches.append(button)})
+  cloudProfileMatches=data||[];
+  elements.cloudProfileMessage.textContent=cloudProfileMatches.length?'Wähle dein Profil aus.':'Kein Profil mit diesem Anfang gefunden.';
+  cloudProfileMatches.forEach(match=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='cloud-profile-match';
+    button.innerHTML=`<span>${profileAvatarArt({emoji:match.profile_emoji})}</span><strong>${escapeHtml(match.profile_name)}</strong><small>auswählen</small>`;
+    button.addEventListener('click',()=>{
+      const saved=profiles.find(profile=>profile.cloudId===match.id);
+      if(saved&&cloudPins.has(match.id)){
+        elements.cloudProfileModal.classList.add('hidden');
+        void openSavedProfile(saved);
+        return;
+      }
+      cloudProfileMatches.forEach(item=>{item.selected=item===match});
+      elements.cloudSearchArea.classList.add('hidden');
+      elements.cloudProfileSelected.classList.remove('hidden');
+      elements.cloudProfileSelected.innerHTML=`<span>${profileAvatarArt({emoji:match.profile_emoji})}</span><div><strong>${escapeHtml(match.profile_name)}</strong><button class="text-button" type="button">Profil wechseln</button></div>`;
+      elements.cloudProfileSelected.querySelector('button').addEventListener('click',openCloudProfile);
+      elements.cloudProfileMessage.textContent='Jetzt dein Passwort eingeben.';
+      elements.cloudProfilePin.focus();
+    });
+    elements.cloudProfileMatches.append(button);
+  });
 }
 async function loadSelectedCloudProfile(){
-  const match=cloudProfileMatches.find(item=>item.selected);let pin=elements.cloudProfilePin.value;if(!match)return elements.cloudProfileMessage.textContent='Wähle zuerst dein Profil aus.';if(!/^\d{6,}$/.test(pin))return elements.cloudProfileMessage.textContent='Gib deinen PIN mit mindestens 6 Ziffern ein.';
-  const opened=await openWithPasswordOrReset(match.id,pin);if(opened.cancelled)return;
-  const {data,error}=opened.result;pin=opened.pin;
-  if (error) return window.alert(`Das Online-Profil konnte nicht geöffnet werden: ${error.message}`);
-  let cloudProfile = data?.[0];
-  if (!cloudProfile) return window.alert('Kein passendes Online-Profil gefunden. Prüfe Name und PIN.');
-  cloudProfile=await reconcileOpenedCloudProfile(match.id,pin,cloudProfile);if(!cloudProfile)return;
-  const profile = cloudProfile.profile_data;
-  profile.cloudId = cloudProfile.id;
-  migrateProfileAreas(profile);
-  const index = profiles.findIndex(item => item.cloudId === profile.cloudId || item.id === profile.id);
-  if (index >= 0) profiles[index] = profile; else profiles.push(profile);
-  cloudPins.set(profile.cloudId, pin);elements.cloudProfileModal.classList.add('hidden');
-  selectProfile(profile.id);
-  saveProfiles();
+  const button=elements.loadCloudProfile;
+  if(button.disabled)return;
+  const match=cloudProfileMatches.find(item=>item.selected);
+  if(!match)return elements.cloudProfileMessage.textContent='Wähle zuerst dein Profil aus.';
+  const pin=elements.cloudProfilePin.value.trim();
+  if(!/^\d{6,}$/.test(pin))return elements.cloudProfileMessage.textContent='Gib deinen PIN mit mindestens 6 Ziffern ein.';
+  button.disabled=true;
+  elements.cloudProfileMessage.textContent='Profil wird geöffnet …';
+  try{
+    const opened=await openWithPasswordOrReset(match.id,pin);
+    if(opened.cancelled){elements.cloudProfileMessage.textContent='Gib dein Passwort oder deinen Einmalcode ein.';return}
+    const {data,error}=opened.result;
+    if(error){elements.cloudProfileMessage.textContent='Das Online-Profil ist gerade nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.';return}
+    if(!data?.[0]){elements.cloudProfileMessage.textContent='Das Passwort oder der Einmalcode passt nicht zu diesem Profil. Prüfe auch das ausgewählte Profil.';return}
+    await rememberCloudDevice(match.id,opened.pin);
+    await showCloudProfile(match.id,data[0],match.profile_name);
+    elements.cloudProfilePin.value='';
+    elements.cloudProfileModal.classList.add('hidden');
+  }catch{
+    elements.cloudProfileMessage.textContent='Das Profil konnte gerade nicht geladen werden. Versuche es erneut.';
+  }finally{button.disabled=false}
+}
+
+async function showCloudProfile(id,row,name){
+  const local=profiles.find(profile=>profile.cloudId===id);
+  let reconciled;
+  try{reconciled=await reconcileOpenedCloudProfile(id,cloudPins.get(id),row)}
+  catch{if(!local)throw Error('Profil konnte nicht geladen werden.')}
+  if(!reconciled&&local){
+    selectProfile(local.id);
+  }else if(reconciled){
+    const profile=reconciled.profile_data;
+    profile.id||=local?.id||id;
+    profile.name||=local?.name||name;
+    profile.cloudId=id;
+    migrateProfileAreas(profile);
+    const index=profiles.findIndex(item=>item.cloudId===id||item.id===profile.id);
+    if(index>=0)profiles[index]=profile;else profiles.push(profile);
+    selectProfile(profile.id);
+    saveProfiles(null);
+  }else{
+    throw Error('Profil konnte nicht geladen werden.');
+  }
   showScreen('activities');
 }
 
+let savedProfileOpening=false;
 async function openSavedProfile(profile){
-  if(!profile.cloudId){
-    selectProfile(profile.id);
-    await backUpProfileOnline();
-    if(!profile.cloudId)return;
-    showScreen('activities');return;
-  }
-  if(!cloudClient)return window.alert('Die Online-Verbindung ist nicht verfügbar.');
-  let pin=window.prompt('Dein Passwort oder Einmalcode (mindestens 6 Ziffern):');if(!pin)return;
+  if(savedProfileOpening)return;
+  savedProfileOpening=true;
   try{
-    const opened=await openWithPasswordOrReset(profile.cloudId,pin);if(opened.cancelled)return;
-    const {data,error}=opened.result;pin=opened.pin;
-    if(error||!data?.[0])return window.alert('Profil konnte nicht geöffnet werden. Prüfe Passwort und Verbindung.');
-    const reconciled=await reconcileOpenedCloudProfile(profile.cloudId,pin,data[0]);if(!reconciled)return;
-    const fresh=reconciled.profile_data;fresh.cloudId=profile.cloudId;migrateProfileAreas(fresh);
-    profiles[profiles.indexOf(profile)]=fresh;cloudPins.set(fresh.cloudId,pin);
-    selectProfile(fresh.id);saveProfiles();showScreen('activities');
-  }catch{window.alert('Zum Laden des aktuellen Lernstands brauchst du eine Online-Verbindung.')}
+    if(!profile.cloudId){
+      selectProfile(profile.id);
+      showScreen('activities');
+      return;
+    }
+    const id=profile.cloudId;
+    const remembered=cloudPins.get(id);
+    if(!cloudClient||!navigator.onLine){
+      selectProfile(profile.id);
+      showScreen('activities');
+      return;
+    }
+    if(remembered){
+      const {data,error}=await cloudClient.rpc('open_student_profile_by_id',{p_id:id,p_pin:remembered});
+      if(error){selectProfile(profile.id);showScreen('activities');return}
+      if(data?.[0]){await showCloudProfile(id,data[0]);return}
+      if(cloudPins.get(id)===remembered)forgetCloudDevice(id);
+    }
+    const pin=window.prompt('Dein Passwort oder Einmalcode (mindestens 6 Ziffern):')?.trim();
+    if(!pin)return;
+    if(!/^\d{6,}$/.test(pin))return window.alert('Gib deinen PIN mit mindestens 6 Ziffern ein.');
+    const opened=await openWithPasswordOrReset(id,pin);
+    if(opened.cancelled)return;
+    const {data,error}=opened.result;
+    if(error)return window.alert('Das Online-Profil ist gerade nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.');
+    if(!data?.[0])return window.alert('Das Passwort oder der Einmalcode passt nicht zu diesem Profil.');
+    await rememberCloudDevice(id,opened.pin);
+    await showCloudProfile(id,data[0]);
+  }catch{
+    selectProfile(profile.id);
+    showScreen('activities');
+  }finally{savedProfileOpening=false}
 }
 function clearTeacherResetCode(){
   document.getElementById('teacherResetCode').value='';
@@ -2047,12 +2146,14 @@ async function openWithPasswordOrReset(id,pin){
   if(confirmation!==newPin){if(confirmation!==null)window.alert('Die Passwörter stimmen nicht überein. Dein Einmalcode bleibt gültig.');return {cancelled:true}}
   const reset=await cloudClient.rpc('reset_student_password',{p_id:id,p_code:pin,p_pin:newPin});
   if(reset.error||!reset.data){window.alert('Zurücksetzen fehlgeschlagen. Prüfe Code und Verbindung.');return {cancelled:true}}
-  cloudPins.delete(id);
+  forgetCloudDevice(id);
   return {result:await cloudClient.rpc('open_student_profile_by_id',{p_id:id,p_pin:newPin}),pin:newPin};
 }
 async function generateRecoveryCode(){
   const profile=getProfile();if(!profile?.cloudId)return;
-  const pin=cloudPins.get(profile.cloudId)||window.prompt('Aktuelles Passwort:');if(!pin)return;
+  const credential=cloudPins.get(profile.cloudId);
+  const pin=/^\d{6,}$/.test(credential)?credential:window.prompt('Aktuelles Passwort:')?.trim();
+  if(!pin)return;
   const bytes=crypto.getRandomValues(new Uint8Array(16));
   const code=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   const {data,error}=await cloudClient.rpc('set_student_recovery_code',{p_id:profile.cloudId,p_pin:pin,p_code:code});
@@ -2066,7 +2167,7 @@ async function resetCloudPassword(){
   if(!/^\d{6,}$/.test(pin))return window.alert('Bitte mindestens 6 Ziffern eingeben.');
   const {data,error}=await cloudClient.rpc('reset_student_password',{p_id:match.id,p_code:code,p_pin:pin});
   if(error||!data)return window.alert('Zurücksetzen fehlgeschlagen. Prüfe Code und Verbindung.');
-  elements.cloudProfilePin.value=pin;await loadSelectedCloudProfile();
+  forgetCloudDevice(match.id);elements.cloudProfilePin.value=pin;await loadSelectedCloudProfile();
 }
 function selectProfile(id) {
   activeProfileId = id;
@@ -2212,7 +2313,7 @@ function deleteLocalProfile(id){
   const profile=profiles.find(item=>item.id===id);if(!profile)return false;
   stopActiveGame();stopDuel();
   if(profile.cloudId&&pendingCloudSaves.has(profile.cloudId)){window.alert('Dieses Profil hat noch nicht online gesicherte Änderungen. Bitte zuerst mit Passwort öffnen und synchronisieren.');return false}
-  if(profile.cloudId)cloudPins.delete(profile.cloudId);
+  if(profile.cloudId)forgetCloudDevice(profile.cloudId);
   profiles=profiles.filter(item=>item.id!==id);
   if(activeProfileId===id){activeProfileId=null;localStorage.removeItem(`${STORAGE_KEY}:active`)}
   pendingLevelUps=[];

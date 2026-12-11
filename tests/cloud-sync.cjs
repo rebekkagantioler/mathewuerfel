@@ -5,8 +5,8 @@ const makeProfile=(stars=400)=>({id:'local',cloudId:'online',name:'Marilena',are
 function setup(storage=new Map(),initial=[makeProfile()]){
  let response={data:true},requests=[],active=initial[0],confirm=true;
  const labels=[{textContent:''}],timers=[];
- const context={STORAGE_KEY:'test',profiles:initial,cloudClient:{rpc:async(name,args)=>{requests.push({name,args});return typeof response==='function'?response(name,args):response}},cloudPins:new Map(),cloudSyncTimer:null,teacherPreview:false,navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},window:{setTimeout:fn=>{timers.push(fn);return timers.length},clearTimeout(){},setInterval(){},addEventListener(){},confirm:()=>confirm,alert(){}},document:{visibilityState:'visible',querySelectorAll:()=>labels,addEventListener(){}},getProfile:()=>active,getTotalStars:p=>Object.values(p.areaStars||{}).reduce((a,b)=>a+b,0),getRewardLevel:p=>Math.floor(Object.values(p.areaStars||{}).reduce((a,b)=>a+b,0)/50)+1,migrateProfileAreas(){}};
- vm.createContext(context);vm.runInContext(code+'\nthis.api={scheduleCloudSync,flushCloudSaves,reconcileOpenedCloudProfile,renderCloudSyncStatus,pendingCloudSaves};',context);
+ const context={STORAGE_KEY:'test',profiles:initial,cloudClient:{rpc:async(name,args)=>{requests.push({name,args});return typeof response==='function'?response(name,args):response}},cloudPins:new Map(),cloudSyncTimer:null,teacherPreview:false,navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},window:{setTimeout:fn=>{timers.push(fn);return timers.length},clearTimeout(){},setInterval(){},addEventListener(){},confirm:()=>confirm,alert(){}},document:{visibilityState:'visible',querySelectorAll:()=>labels,addEventListener(){}},getProfile:()=>active,getTotalStars:p=>Object.values(p.areaStars||{}).reduce((a,b)=>a+b,0),getRewardLevel:p=>Math.floor(Object.values(p.areaStars||{}).reduce((a,b)=>a+b,0)/50)+1,migrateProfileAreas(){}};
+ vm.createContext(context);vm.runInContext(code+'\nthis.api={scheduleCloudSync,flushCloudSaves,reconcileOpenedCloudProfile,renderCloudSyncStatus,pendingCloudSaves,rememberCloudDevice};',context);
  return {context,api:context.api,requests,storage,labels,setResponse:r=>response=r,setConfirm:v=>confirm=v};
 }
 (async()=>{
@@ -28,5 +28,16 @@ function setup(storage=new Map(),initial=[makeProfile()]){
  const recovered=await test.api.reconcileOpenedCloudProfile('online','123456',{profile_data:makeProfile(0)});assert.equal(recovered.profile_data.areaStars.mal,400);assert.equal(test.requests[0].name,'save_student_profile');
  // A failed upload never replaces the retained local level with a stale download.
  test=setup();test.api.scheduleCloudSync();test.setResponse({error:{message:'network'}});assert.equal(await test.api.reconcileOpenedCloudProfile('online','123456',{profile_data:makeProfile(0)}),null);assert.equal(test.context.profiles[0].areaStars.mal,400);
+ // The browser restores a device credential after restart and removes rejected tokens.
+ const token='device_'+'a'.repeat(64);
+ test=setup();test.setResponse({data:token});
+ await test.api.rememberCloudDevice('online','123456');
+ assert.equal(test.storage.get('test:device:online'),token);
+ assert.ok(![...test.storage.values()].some(value=>value.includes('123456')));
+ test=setup(test.storage);assert.equal(test.context.cloudPins.get('online'),token);
+ test.api.scheduleCloudSync();test.setResponse({data:false});await test.api.flushCloudSaves();
+ assert.equal(test.requests[0].args.p_pin,token);
+ assert.equal(test.storage.has('test:device:online'),false);
+ assert.equal(test.api.pendingCloudSaves.size,1);
  console.log('Passed: durable queue, offline/restart recovery, no persisted passwords, missing login, failed upload, invalid PIN, serialized saves, newer snapshots, higher-level recovery, stale-download protection');
 })().catch(error=>{console.error(error);process.exitCode=1});

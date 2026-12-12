@@ -1167,3 +1167,71 @@ button.cashier-piece:disabled { cursor: default; }
   .pet-bedroom-animal, .pet-bedroom::after { transition: none; }
   .is-reacting .pet-bedroom-sprite { animation: none; }
 }
+
+.pet-room-navigation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.pet-room-navigation button { min-height: 44px; padding: 8px; }
+.pet-room-navigation button[aria-pressed="true"] { background: #e7d8f5; color: #442a65; box-shadow: inset 0 0 0 2px #8454ae; }
+.pet-bedroom.is-dining { background-image: url('./assets/pet-room/dining-room.jpg'); }
+.is-dining :is(.pet-bedroom-blanket, .pet-bedroom-rug, .pet-bedroom-lamp) { display: none; }
+.is-dining.is-sleeping .pet-bedroom-animal { visibility: hidden; }
+.pet-bowl-food {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  left: 64%;
+  bottom: 20%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 2px #69403966);
+}
+.pet-food-art.pet-bowl-food { display: none; }
+.is-dining .pet-bowl-food:not([data-food-art=""]) { display: block; }
+.pet-food-art {
+  display: inline-block;
+  width: 42px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  background: url('./assets/pet-room/food.png') 0 0 / 300% 200% no-repeat;
+}
+.pet-bowl-food.pet-food-art { width: 13%; }
+[data-food-art="pear"] { background-position: 50% 0; }
+[data-food-art="carrot"] { background-position: 100% 0; }
+[data-food-art="berries"] { background-position: 0 100%; }
+[data-food-art="pumpkin"] { background-position: 50% 100%; }
+[data-food-art="snack"] { background-position: 100% 100%; }
+
+.pet-pantry h2 { margin: 10px 0 4px; font-size: 1.15rem; }
+.pet-pantry p { margin: 0 0 10px; font-size: .9rem; }
+.pet-food-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.pet-food-list button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  padding: 6px 3px;
+  min-height: 82px;
+  border: 2px solid #e8d9bf;
+  border-radius: 12px;
+  background: #fffdf6;
+  color: #513752;
+  font: inherit;
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.pet-food-list button[aria-pressed="true"] { border-color: #8251ab; background: #f0e2fa; }
+.pet-food-list button:disabled { background: #f1e9df; color: #6a5a64; cursor: default; }
+.pet-food-list button:disabled .pet-food-art { opacity: .65; }
+.pet-room-shop h3 { margin: 12px 0 0; font-size: .94rem; }
+.pet-room-shop strong:has(.pet-food-art) { display: flex; align-items: center; gap: 5px; }
+.pet-room-shop .pet-food-art { width: 32px; flex-shrink: 0; }

@@ -73,6 +73,10 @@
 
         <div class="pet-room-layout">
           <section class="pet-room-care" aria-label="Tierpflege">
+            <nav class="pet-room-navigation" aria-label="Zimmer">
+              <button id="petRoomShowBedroom" class="secondary-button" type="button" aria-pressed="true">Schlafzimmer</button>
+              <button id="petRoomShowDining" class="secondary-button" type="button" aria-pressed="false">Esszimmer</button>
+            </nav>
             <div class="pet-bedroom" id="petRoomBedroom">
               <span class="pet-bedroom-blanket" aria-hidden="true"></span>
               <div id="petRoomRug" class="pet-bedroom-rug hidden" aria-hidden="true"></div>
@@ -80,6 +84,7 @@
               <div id="petRoomAnimal" class="pet-bedroom-animal" aria-hidden="true">
                 <span class="pet-bedroom-sprite"></span><span id="petRoomReaction" class="pet-bedroom-reaction"></span>
               </div>
+              <span id="petRoomBowlFood" class="pet-bowl-food pet-food-art" aria-hidden="true"></span>
               <p id="petRoomMood"></p>
             </div>
             <div class="pet-room-meters">
@@ -87,11 +92,16 @@
               <label>Satt <progress id="petRoomFullness" max="100"></progress></label>
               <label>Sauber <progress id="petRoomCleanliness" max="100"></progress></label>
             </div>
-            <div class="pet-room-care-actions">
-              <button id="petRoomFeed" class="secondary-button" type="button">Füttern</button>
+            <div id="petRoomBedroomActions" class="pet-room-care-actions">
               <button id="petRoomWash" class="secondary-button" type="button">Waschen</button>
               <button id="petRoomSleep" class="secondary-button" type="button">Schlafen legen</button>
             </div>
+            <section id="petRoomPantry" class="pet-pantry hidden" aria-labelledby="petPantryTitle">
+              <h2 id="petPantryTitle">Futtervorrat</h2>
+              <p id="petRoomPantryMessage"></p>
+              <div id="petRoomFoodList" class="pet-food-list" role="group" aria-labelledby="petPantryTitle"></div>
+              <button id="petRoomFeed" class="check-button" type="button" disabled>Füttern</button>
+            </section>
             <p id="petRoomCareFeedback" class="feedback" role="status"></p>
           </section>
 
@@ -112,7 +122,10 @@
             </section>
             <section class="story-panel pet-room-shop">
               <h2>Tierladen</h2>
-              <ul id="petRoomShop"></ul>
+              <div id="petRoomShop">
+                <h3>Futter</h3><ul id="petRoomFoodShop"></ul>
+                <h3>Schlafzimmer</h3><ul id="petRoomFurnitureShop"></ul>
+              </div>
             </section>
           </div>
         </div>

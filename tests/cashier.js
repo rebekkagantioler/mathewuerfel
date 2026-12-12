@@ -12,9 +12,9 @@ document.getElementById('gamesStoriesCard').click();
 assert(!screens.storyMenu.classList.contains('hidden'),'Missing story menu');
 document.getElementById('storyCashier').click();
 assert(!screens.cashier.classList.contains('hidden'),'Cashier not reachable from stories');
-for(const mode of ['euros','cents']){
- get('Mode').value=mode;
- get('Mode').dispatchEvent(new Event('change'));
+for(const level of [1,2,3]){
+ profile.exerciseDifficulty={cashier:level,updatedAt:level};
+ document.getElementById('storyCashier').click();
  const total=[...get('Items').querySelectorAll('strong')].reduce((sum,item)=>sum+cents(item.textContent),0);
  assert(get('Change').classList.contains('hidden'),'Customer payment shown before computing price');
  get('Price').value='0';
@@ -28,7 +28,7 @@ for(const mode of ['euros','cents']){
  get('CheckChange').click();
  assert(get('Feedback').classList.contains('wrong'),'Empty change accepted');
  const drawer=[...get('Drawer').querySelectorAll('button')];
- assert(drawer.length===(mode==='euros'?6:12),'Wrong denominations in the drawer');
+ assert(drawer.length===[0,6,7,12][level],'Wrong denominations in the drawer');
  await Promise.all(drawer.map(button=>button.querySelector('img').decode()));
  const first=drawer[0];
  first.click();
@@ -43,7 +43,7 @@ for(const mode of ['euros','cents']){
  get('CheckChange').click();
  assert(get('Feedback').classList.contains('correct'),'Correct change rejected');
  get('CheckChange').click();
- assert(profile.areaStars.minus===(mode==='euros'?1:2),'Incorrect or repeated reward');
+ assert(profile.areaStars.minus===level,'Incorrect or repeated reward');
  assert(document.documentElement.scrollWidth<=innerWidth+1,'Cashier screen overflows');
  get('Next').click();
  assert(get('Change').classList.contains('hidden')&&get('Price').value==='','Next customer did not reset the sale');

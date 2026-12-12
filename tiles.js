@@ -1,6 +1,6 @@
 (() => {
   const ui = Object.fromEntries([
-    'Back','Mode','Story','Measure','Board','Count','Form','Answer','Check','Hint','Feedback','Next'
+    'Back','Story','Measure','Board','Count','Form','Answer','Check','Hint','Feedback','Next','Skip'
   ].map(key => [key, document.getElementById(`tiles${key}`)]));
   const jobs = [
     'Mia möchte den Küchenboden neu fliesen.',
@@ -11,7 +11,9 @@
   let task;
 
   function newFloor() {
-    const mode = ui.Mode.value;
+    const profile = getProfile();
+    const level = getExerciseDifficulty(profile, 'tiles');
+    const mode = ['', 'lay', 'rectangle', 'corner'][level];
     const laying = mode === 'lay';
     const corner = mode === 'corner';
     const width = randomInt(corner ? 4 : 2, laying ? 5 : 8);
@@ -20,8 +22,9 @@
     const cutHeight = corner ? randomInt(1, height - 2) : 0;
     const job = ((task?.job ?? randomInt(0, jobs.length - 1)) + 1) % jobs.length;
     task = {
-      profileId:getProfile().id, job, mode, width, height, cutWidth, cutHeight,
-      area:width * height - cutWidth * cutHeight, laid:0, solved:false
+      profileId:profile.id, settingsVersion:profile.exerciseDifficulty?.updatedAt, preview:teacherPreview,
+      job, level, mode, width, height, cutWidth, cutHeight,
+      area:width * height - cutWidth * cutHeight, laid:0, solved:false, failed:false, helped:false
     };
     ui.Story.textContent = jobs[job];
     const sides = `Der Grundriss ist ${width} m breit und ${height} m lang.`;
@@ -57,6 +60,7 @@
     ui.Check.disabled = false;
     ui.Hint.disabled = false;
     ui.Next.classList.add('hidden');
+    ui.Skip.classList.add('hidden');
     feedback('');
   }
 
@@ -93,7 +97,14 @@
       feedback('Belege alle Felder mit Fliesen.', 'wrong');
       return;
     }
-    if (Number(ui.Answer.value.trim()) !== area || !/^\d+$/.test(ui.Answer.value.trim())) {
+    const answer = ui.Answer.value.trim();
+    if (!/^\d+$/.test(answer)) {
+      feedback('Gib die Fläche in Quadratmetern als Zahl ein.', 'wrong');
+      return;
+    }
+    if (Number(answer) !== area) {
+      task.failed = true;
+      ui.Skip.classList.remove('hidden');
       feedback('Prüfe, wie viele Quadratmeter der Boden bedeckt.', 'wrong');
       return;
     }
@@ -106,10 +117,12 @@
       ? `(${width - cutWidth} × ${height}) + (${cutWidth} × ${height - cutHeight})` : `${width} × ${height}`;
     feedback(`${calculation} = ${area}. Der Boden ist ${area} m² groß.`, 'correct');
     ui.Next.classList.remove('hidden');
+    ui.Skip.classList.add('hidden');
     ui.Next.focus();
 
     const profile = getProfile();
     if (!profile || profile.id !== task.profileId || teacherPreview) return;
+    recordExerciseResult(profile, 'tiles', task.level, task.failed ? false : task.helped ? null : true);
     addAreaStars(profile, 'mal', 1);
     saveProfiles();
     renderProfileHeader();
@@ -119,17 +132,24 @@
   document.getElementById('storyTiles').addEventListener('click', () => {
     const profile = getProfile();
     if (!profile) return showProfileSelection();
-    if (task?.profileId !== profile.id || teacherPreview) newFloor();
+    if (task?.profileId !== profile.id || task.settingsVersion !== profile.exerciseDifficulty?.updatedAt || task.preview !== teacherPreview) newFloor();
     showScreen('tiles');
   });
   ui.Back.addEventListener('click', openStoryMenu);
-  ui.Mode.addEventListener('change', newFloor);
+  ui.Skip.addEventListener('click', () => {
+    if (!task?.failed || task.solved) return;
+    const profile = getProfile();
+    if (profile?.id === task.profileId && recordExerciseResult(profile, 'tiles', task.level, false)) saveProfiles();
+    newFloor();
+    ui.Story.focus();
+  });
   ui.Form.addEventListener('submit', checkArea);
   ui.Next.addEventListener('click', () => {
     newFloor();
     ui.Story.focus();
   });
   ui.Hint.addEventListener('click', () => {
+    task.helped = true;
     const {mode, width, height, cutWidth, cutHeight} = task;
     if (mode === 'corner') {
       ui.Board.classList.add('tiles-split');

@@ -1683,7 +1683,7 @@ async function saveOnlineTeacherChanges(profile,patch,message){
   try{
     const {data,error}=await cloudClient.rpc('teacher_update_profile',{p_id:profile.cloudId,p_secret:teacherOnlineSecret,p_patch:patch});
     if(error||!data){message.textContent='Nicht gespeichert. Bitte Verbindung und Lehrpersonen-Schlüssel prüfen.';return}
-    Object.assign(profile,patch);message.textContent='Online gespeichert.';
+    Object.assign(profile,patch);message.textContent='Online gespeichert.';return true;
   }catch{message.textContent='Nicht gespeichert. Bitte erneut versuchen.'}
 }
 function renderTeacherDashboard(){
@@ -1697,6 +1697,7 @@ function renderTeacherDashboard(){
   const labels={'+':'Plus','-':'Minus','*':'Mal','/':'Geteilt'};elements.operationStats.innerHTML=Object.entries(labels).map(([key,label])=>{const s=profile.operations?.[key];const value=s?.attempts?Math.round(s.correct/s.attempts*100):0;return`<div><span>${label}</span><i><b style="width:${value}%"></b></i><strong>${s?.attempts?`${value}%`:'–'}</strong></div>`}).join('');
   document.querySelectorAll('[data-minus-without-houses]').forEach(input=>{input.checked=profile.minusPractice?.[input.dataset.minusWithoutHouses]?.tryWithoutHouses===true;input.disabled=teacherPreview});
   document.getElementById('minusSettingsMessage').textContent='';
+  renderExerciseDifficultySettings(profile);
   const assignment=profile.assignment;elements.assignmentActivity.value=assignment?.activity||'multiplication';elements.assignmentTarget.value=assignment?.target||10;elements.assignmentNote.value=assignment?.note||'';elements.teacherMessage.textContent='';
 }
 

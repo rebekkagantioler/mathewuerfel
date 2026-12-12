@@ -142,7 +142,13 @@ set search_path = public, extensions
 as $$
 begin
   update public.student_profiles
-  set profile_data = p_profile_data, updated_at = now()
+  set profile_data = case
+    when profile_data ? 'exerciseDifficulty'
+      and coalesce(profile_data #> '{exerciseDifficulty,updatedAt}', '0'::jsonb)
+        >= coalesce(p_profile_data #> '{exerciseDifficulty,updatedAt}', '0'::jsonb)
+    then jsonb_set(p_profile_data, '{exerciseDifficulty}', profile_data->'exerciseDifficulty')
+    else p_profile_data
+  end, updated_at = now()
   where id = p_id and public.student_profile_credential_matches(id, pin_hash, p_pin);
   return found;
 end;
@@ -250,7 +256,7 @@ begin
     select 1 from public.teacher_reset_settings where secret_hash=crypt(p_secret,secret_hash)
   ) then return false; end if;
   if p_patch is null or jsonb_typeof(p_patch)<>'object' then return false; end if;
-  if exists (select 1 from jsonb_object_keys(p_patch) as keys(key) where key not in ('assignment','minusPractice')) then return false; end if;
+  if exists (select 1 from jsonb_object_keys(p_patch) as keys(key) where key not in ('assignment','minusPractice','exerciseDifficulty')) then return false; end if;
   update public.student_profiles set profile_data=profile_data || p_patch,updated_at=now() where id=p_id;
   return found;
 end;

@@ -14,8 +14,8 @@
   const amount = cents => euros.format(cents / 100);
   const denomination = cents => cents >= 100 ? `${cents / 100} €` : `${cents} ct`;
   const ui = Object.fromEntries([
-    'Back','Mode','Story','Items','PriceForm','Price','PriceCheck','Change','PaymentTitle',
-    'Payment','Due','Drawer','ChangeTotal','Tray','Hint','CheckChange','Feedback','Next'
+    'Back','Story','Items','PriceForm','Price','PriceCheck','Change','PaymentTitle',
+    'Payment','Due','Drawer','ChangeTotal','Tray','Hint','CheckChange','Feedback','Next','Skip'
   ].map(key => [key, document.getElementById(`cashier${key}`)]));
   let sale;
 
@@ -24,16 +24,19 @@
     const customerIndex = (sale?.customerIndex ?? randomInt(0, customers.length - 1)) + 1;
     const shop = shops[shopIndex % shops.length];
     const customer = customers[customerIndex % customers.length];
-    const withCents = ui.Mode.value === 'cents';
-    const items = shop.items.slice(0, withCents ? 3 : 2).map(name => ({
-      name, price: randomInt(1, withCents ? 7 : 6) * 100 + (withCents ? randomInt(1, 99) : 0)
-    }));
+    const profile = getProfile();
+    const level = getExerciseDifficulty(profile, 'cashier');
+    const items = shop.items.slice(0, level === 3 ? 3 : 2).map((name, index) => {
+      const centPart = level === 3 ? randomInt(1, 99) : level === 2 && index === 0 ? 50 : 0;
+      return {name, price:randomInt(1, level === 1 ? 4 : 7) * 100 + centPart};
+    });
     const total = items.reduce((sum, item) => sum + item.price, 0);
     const note = [500, 1000, 2000, 5000].find(value => value > total);
-    const paid = withCents && randomInt(0, 1) === 1 ? note + randomInt(1, 3) * 50 : note;
+    const paid = level === 3 && randomInt(0, 1) === 1 ? note + randomInt(1, 3) * 50 : note;
     sale = {
       shopIndex:shopIndex % shops.length, customerIndex:customerIndex % customers.length,
-      profileId:getProfile().id, withCents, items, total, paid, step:'price', change:new Map()
+      profileId:profile.id, settingsVersion:profile.exerciseDifficulty?.updatedAt, preview:teacherPreview,
+      level, total, paid, step:'price', change:new Map(), failed:false, helped:false
     };
 
     ui.Story.textContent = `${customer} ${shop.story}.`;
@@ -50,6 +53,7 @@
     ui.PriceCheck.disabled = false;
     ui.Change.classList.add('hidden');
     ui.Next.classList.add('hidden');
+    ui.Skip.classList.add('hidden');
     setFeedback('');
   }
 
@@ -84,7 +88,7 @@
     ui.Payment.replaceChildren(...pieces);
     ui.PaymentTitle.textContent = `${customers[sale.customerIndex]} gibt dir dieses Geld.`;
     ui.Due.textContent = `Der Einkauf kostet ${amount(sale.total)}. Wie viel gibst du zurück?`;
-    ui.Drawer.replaceChildren(...values.filter(value => sale.withCents || value >= 100).map(value => moneyPiece(value, 'add')));
+    ui.Drawer.replaceChildren(...values.filter(value => value >= [0, 100, 50, 1][sale.level]).map(value => moneyPiece(value, 'add')));
     ui.Hint.disabled = false;
     ui.CheckChange.disabled = false;
     renderChange();
@@ -126,6 +130,7 @@
     }
     const cents = Number(parts[1]) * 100 + Number((parts[2] || '').padEnd(2, '0'));
     if (cents !== sale.total) {
+      markWrong();
       setFeedback('Zähle alle Preise auf dem Zettel zusammen und prüfe deinen Betrag.', 'wrong');
       return;
     }
@@ -142,6 +147,7 @@
     const selected = renderChange();
     const expected = sale.paid - sale.total;
     if (selected !== expected) {
+      markWrong();
       setFeedback(selected < expected ? 'Es fehlt noch etwas Wechselgeld.' : 'Das ist zu viel Wechselgeld. Lege etwas zurück.', 'wrong');
       return;
     }
@@ -151,10 +157,12 @@
     [ui.Drawer, ui.Tray].forEach(group => group.querySelectorAll('button').forEach(button => {button.disabled = true}));
     setFeedback(`Richtig! ${amount(sale.paid)} − ${amount(sale.total)} = ${amount(expected)}.`, 'correct');
     ui.Next.classList.remove('hidden');
+    ui.Skip.classList.add('hidden');
     ui.Next.focus();
 
     const profile = getProfile();
     if (!profile || profile.id !== sale.profileId || teacherPreview) return;
+    recordExerciseResult(profile, 'cashier', sale.level, sale.failed ? false : sale.helped ? null : true);
     addAreaStars(profile, 'plus', 1);
     addAreaStars(profile, 'minus', 1);
     saveProfiles();
@@ -165,13 +173,24 @@
   document.getElementById('storyCashier').addEventListener('click', () => {
     const profile = getProfile();
     if (!profile) return showProfileSelection();
-    if (sale?.profileId !== profile.id || teacherPreview) newSale();
+    if (sale?.profileId !== profile.id || sale.settingsVersion !== profile.exerciseDifficulty?.updatedAt || sale.preview !== teacherPreview) newSale();
     showScreen('cashier');
   });
   ui.Back.addEventListener('click', openStoryMenu);
-  ui.Mode.addEventListener('change', newSale);
+  function markWrong() {
+    sale.failed = true;
+    ui.Skip.classList.remove('hidden');
+  }
+  ui.Skip.addEventListener('click', () => {
+    if (!sale?.failed || sale.step === 'done') return;
+    const profile = getProfile();
+    if (profile?.id === sale.profileId && recordExerciseResult(profile, 'cashier', sale.level, false)) saveProfiles();
+    newSale();
+    ui.Price.focus();
+  });
   ui.PriceForm.addEventListener('submit', checkPrice);
   ui.Hint.addEventListener('click', () => {
+    sale.helped = true;
     setFeedback(`Du hast ${amount(sale.paid)} bekommen. Wie viel fehlt von ${amount(sale.total)} bis zu diesem Betrag?`);
   });
   ui.CheckChange.addEventListener('click', checkChange);

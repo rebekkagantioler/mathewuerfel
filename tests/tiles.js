@@ -15,8 +15,8 @@ assert(!screens.storyMenu.classList.contains('hidden'),'Classic stories did not 
 document.getElementById('storyTiles').click();
 assert(!screens.tiles.classList.contains('hidden'),'Tile workshop not reachable');
 for(const [index,mode] of ['lay','rectangle','corner'].entries()){
- get('Mode').value=mode;
- get('Mode').dispatchEvent(new Event('change'));
+ profile.exerciseDifficulty={tiles:index+1,updatedAt:index+1};
+ document.getElementById('storyTiles').click();
  const [width,height,cutWidth=0,cutHeight=0]=[...get('Measure').textContent.matchAll(/(\d+) m(?: |\.)/g)].map(match=>Number(match[1]));
  const area=width*height-cutWidth*cutHeight;
  assert(area>0,'Invalid floor dimensions');

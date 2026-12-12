@@ -105,3 +105,12 @@ Einmalcodes erscheinen zusätzlich in einem auswählbaren Textfeld mit
 „Code kopieren“. Falls die Zwischenablage nicht freigegeben ist, lässt sich
 der markierte Code über das Kopiermenü des Geräts übernehmen. Beim Wechsel
 des ausgewählten Profils wird der angezeigte Code entfernt.
+
+
+## Schwierigkeit für Kassiererin und Fliesen-Werkstatt
+
+Für Online-Einstellungen im Lehrpersonenbereich `supabase/schema.sql`
+erneut im SQL Editor ausführen. Die Einstellung gilt pro Profil und Übung.
+Im Automatik-Modus werden die Ergebnisse in Dreiergruppen gewertet.
+Drei selbstständig richtige Aufgaben erhöhen die Stufe, drei falsche
+Aufgaben senken sie. Bei gemischten Ergebnissen bleibt die Stufe gleich.

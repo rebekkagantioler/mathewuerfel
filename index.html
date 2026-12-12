@@ -114,10 +114,6 @@
           <div class="game-title"><small>Rechengeschichten</small><strong>Kassiererin</strong></div>
         </header>
         <section class="story-panel cashier-panel">
-          <div class="cashier-toolbar">
-            <label for="cashierMode">Preise</label>
-            <select id="cashierMode"><option value="euros">Ganze Euro</option><option value="cents">Euro und Cent</option></select>
-          </div>
           <h2 id="cashierStory"></h2>
           <ul id="cashierItems" class="cashier-receipt" aria-label="Einkauf"></ul>
           <form id="cashierPriceForm" novalidate>
@@ -145,6 +141,7 @@
             </div>
           </div>
           <p id="cashierFeedback" class="feedback" role="status"></p>
+          <button id="cashierSkip" class="text-button hidden" type="button">Andere Aufgabe versuchen</button>
           <button id="cashierNext" class="check-button hidden" type="button">Zum nächsten Einkauf →</button>
         </section>
       </section>
@@ -155,14 +152,6 @@
           <div class="game-title"><small>Rechengeschichten</small><strong>Fliesen-Werkstatt</strong></div>
         </header>
         <section class="story-panel tiles-panel">
-          <div class="cashier-toolbar">
-            <label for="tilesMode">Übung</label>
-            <select id="tilesMode">
-              <option value="lay">Fliesen legen</option>
-              <option value="rectangle">Rechtecke berechnen</option>
-              <option value="corner">L-Flächen zerlegen</option>
-            </select>
-          </div>
           <h2 id="tilesStory" tabindex="-1"></h2>
           <p id="tilesMeasure"></p>
           <div id="tilesBoard" class="tiles-board"></div>
@@ -177,6 +166,7 @@
           </form>
           <button id="tilesHint" class="text-button" type="button">Ein Tipp</button>
           <p id="tilesFeedback" class="feedback" role="status"></p>
+          <button id="tilesSkip" class="text-button hidden" type="button">Andere Aufgabe versuchen</button>
           <button id="tilesNext" class="check-button hidden" type="button">Nächster Boden →</button>
         </section>
       </section>
@@ -205,6 +195,14 @@
           <section class="teacher-panel"><h2>Schwierige Malsätze</h2><p>Diese Aufgaben hatten zuletzt die meisten Fehler.</p><div id="weakFacts" class="weak-facts"></div></section>
           <section class="teacher-panel"><h2>Rechenarten verstehen</h2><div id="operationStats" class="operation-stats"></div></section>
           <section class="teacher-panel assignment-maker"><h2>Minus: Würfelhäuser</h2><p>Die Häuser bleiben sichtbar, bis du hier für einen Zahlenraum „Zuerst ohne Würfelhäuser versuchen“ einschaltest. Hilfe ist bei jeder Aufgabe verfügbar.</p><label><input type="checkbox" data-minus-without-houses="100"> Bis 100: zuerst ohne Würfelhäuser versuchen</label><label><input type="checkbox" data-minus-without-houses="1000"> Bis 1.000: zuerst ohne Würfelhäuser versuchen</label><label><input type="checkbox" data-minus-without-houses="10000"> Bis 10.000: zuerst ohne Würfelhäuser versuchen</label><button id="saveMinusSettings" class="check-button" type="button">Einstellung speichern</button><p id="minusSettingsMessage" role="status"></p></section>
+          <section class="teacher-panel assignment-maker">
+            <h2>Schwierigkeit der Rechengeschichten</h2>
+            <p>Im Automatik-Modus beginnt jedes Kind leicht. Du kannst für jede Übung auch eine feste Stufe einstellen.</p>
+            <label>Kassiererin<select data-exercise-difficulty="cashier"><option value="0">Automatisch</option><option value="1">Ganze Euro</option><option value="2">Euro und 50 Cent</option><option value="3">Beliebige Centbeträge</option></select></label>
+            <label>Fliesen-Werkstatt<select data-exercise-difficulty="tiles"><option value="0">Automatisch</option><option value="1">Fliesen legen</option><option value="2">Rechtecke berechnen</option><option value="3">L-Flächen zerlegen</option></select></label>
+            <button id="saveExerciseDifficulty" class="check-button" type="button">Einstellungen speichern</button>
+            <p id="exerciseDifficultyMessage" role="status"></p>
+          </section>
           <section class="teacher-panel"><h2>Spiele testen</h2><p>Öffnet alle Level-Sperren vorübergehend, ohne Erfahrungspunkte oder Lernstände zu verändern.</p><button id="teacherPreviewButton" class="secondary-button" type="button">Alle Spiele im Testmodus öffnen</button></section>
           <section class="teacher-panel assignment-maker"><h2>Auftrag bis zum nächsten Mal</h2><label>Was soll geübt werden?<select id="assignmentActivity"><option value="multiplication">Einmaleins gemischt</option><option value="division">Geteilt rechnen</option><option value="shop">Einkaufsgeschichten</option><option value="stories">Rechengeschichten selbst lösen</option><option value="catch">Lösungen auffangen</option><option value="placeValue">Stellenwert-Werkstatt bis 10.000</option><option value="numberLine">Zahlenstrahl-Sprünge</option><option value="neighbor">Nachbaraufgaben-Domino</option><option value="doubleChain">Verdopplungskette</option></select></label><label>Wie viele Aufgaben?<input id="assignmentTarget" type="number" min="1" max="50" value="10"></label><label>Eigene Nachricht (optional)<input id="assignmentNote" maxlength="80" placeholder="z. B. Übe besonders die 6er-Reihe"></label><button id="saveAssignment" class="check-button" type="button">Auftrag speichern</button><button id="removeAssignment" class="text-button" type="button">Aktuellen Auftrag entfernen</button><p id="teacherMessage" class="feedback"></p></section>
         </div>
@@ -599,6 +597,7 @@
     <script src="collection.js"></script>
     <script src="app.js"></script>
     <script src="stories.js"></script>
+    <script src="exercise-difficulty.js"></script>
     <script src="cashier.js"></script>
     <script src="tiles.js"></script>
     <script src="double-practice.js"></script>

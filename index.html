@@ -53,6 +53,7 @@
         <button id="levelOverview" class="level-overview" type="button"><div id="levelAvatar">🌟</div><div><small id="levelNow">Level 1</small><strong id="levelRewardText">Nächste Belohnung</strong><div class="level-progress"><i id="levelProgressBar"></i></div><em id="levelProgressText">0 Sterne gesammelt</em><div id="levelAreaProgress" class="level-area-progress" aria-label="Fortschritt nach Lernbereich"></div></div><b>🎁</b></button>
         <div id="teacherPreviewBanner" class="teacher-preview-banner hidden">🧪 Lehrpersonen-Testmodus: Alle Freischaltungen sind offen.<button id="endPreview" type="button">Beenden</button></div>
         <section id="studentAssignment" class="student-assignment hidden"><span>📌</span><div><small>Dein Auftrag bis zum nächsten Mal</small><strong id="assignmentTitle"></strong><div class="assignment-progress"><i id="assignmentBar"></i></div><em id="assignmentStatus"></em></div></section>
+        <button id="openPetRoom" class="pet-room-entry" type="button"><span aria-hidden="true">🐾</span> Mein Haustier <b aria-hidden="true">→</b></button>
         <div class="activity-grid">
           <button id="understandActivity" class="activity-card understand-card" type="button"><span class="activity-picture">🧠</span><span><small>Grundlagen entdecken</small><strong>Rechnen verstehen</strong><em>Was bedeuten +, −, × und ÷?</em></span><b>→</b></button>
           <button id="malActivity" class="activity-card times-card" type="button"><span class="activity-picture">✖️</span><span><small>Mal &amp; Geteilt</small><strong>Mal &amp; Geteilt</strong><em>Reihen üben, Rechenwege bauen und spielen</em></span><b>→</b></button>
@@ -61,6 +62,59 @@
         </div>
         <button id="activityRewardsButton" class="studio-button" type="button">🎁 Mein Belohnungsstudio</button>
         <p data-cloud-sync-status role="status">Online-Speicherung wird geprüft …</p><div class="app-update"><button type="button" data-update-check>↻ App aktualisieren</button><small data-update-status role="status">Updates direkt hier laden – dein Homebildschirm-Symbol bleibt.</small></div>
+      </section>
+
+      <section id="petRoomScreen" class="screen pet-room-screen hidden">
+        <header class="pet-room-header">
+          <button id="petRoomBack" class="icon-button" type="button" aria-label="Zurück zu deinen Mathe-Welten">←</button>
+          <div class="game-title"><small>Mein Haustier</small><strong id="petRoomName"></strong></div>
+          <div class="pet-room-wallet"><span aria-hidden="true">●</span> <output id="petRoomCoins"></output> Münzen</div>
+        </header>
+
+        <div class="pet-room-layout">
+          <section class="pet-room-care" aria-label="Tierpflege">
+            <div class="pet-bedroom" id="petRoomBedroom">
+              <div class="pet-bedroom-window" aria-hidden="true"></div>
+              <span class="pet-bedroom-bed" aria-hidden="true"></span>
+              <div id="petRoomRug" class="pet-bedroom-rug hidden" aria-hidden="true"></div>
+              <div id="petRoomLamp" class="pet-bedroom-lamp hidden" aria-hidden="true"></div>
+              <div id="petRoomAnimal" class="pet-bedroom-animal" aria-hidden="true"></div>
+              <p id="petRoomMood"></p>
+            </div>
+            <div class="pet-room-meters">
+              <label>Energie <strong id="petRoomEnergyValue"></strong><progress id="petRoomEnergy" max="8"></progress></label>
+              <label>Satt <progress id="petRoomFullness" max="100"></progress></label>
+              <label>Sauber <progress id="petRoomCleanliness" max="100"></progress></label>
+            </div>
+            <div class="pet-room-care-actions">
+              <button id="petRoomFeed" class="secondary-button" type="button">Füttern</button>
+              <button id="petRoomWash" class="secondary-button" type="button">Waschen</button>
+              <button id="petRoomSleep" class="secondary-button" type="button">Schlafen legen</button>
+            </div>
+            <p id="petRoomCareFeedback" class="feedback" role="status"></p>
+          </section>
+
+          <div class="pet-room-side">
+            <section class="story-panel pet-room-game">
+              <h2>Mathe-Runde</h2>
+              <p>Vier gemischte Aufgaben. Für jede richtige Antwort gibt es 3 Münzen.</p>
+              <button id="petRoomPlay" class="check-button" type="button">Spielen</button>
+              <form id="petRoomForm" class="hidden" novalidate>
+                <p id="petRoomRoundProgress"></p>
+                <label id="petRoomQuestion" for="petRoomAnswer"></label>
+                <div class="cashier-price">
+                  <input id="petRoomAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="3">
+                  <button class="check-button" type="submit">Prüfen</button>
+                </div>
+              </form>
+              <p id="petRoomGameFeedback" class="feedback" role="status"></p>
+            </section>
+            <section class="story-panel pet-room-shop">
+              <h2>Tierladen</h2>
+              <ul id="petRoomShop"></ul>
+            </section>
+          </div>
+        </div>
       </section>
 
       <section id="gamesScreen" class="screen activity-screen hidden"><button id="gamesBack" class="icon-button" type="button">←</button><header class="activity-header"><p id="gamesEyebrow" class="eyebrow">Mathe trainieren</p><h1 id="gamesTitle">Wähle dein Thema</h1><p id="gamesDescription">Jede Übung gehört zu einer Mathe-Welt.</p></header><div class="activity-grid games-grid"><div class="game-group-heading" data-game-category="mal"><strong>✖️ Mal &amp; Geteilt</strong><small>Rechnen, ableiten und verbinden</small></div>
@@ -601,6 +655,7 @@
     <script src="cashier.js"></script>
     <script src="tiles.js"></script>
     <script src="double-practice.js"></script>
+    <script src="pet-room.js"></script>
     <script src="updates.js"></script>
   </body>
 </html>

@@ -919,3 +919,179 @@ button.cashier-piece:disabled { cursor: default; }
 .double-practice-pool .double-practice-dots span { background: #9c5e17; }
 .double-practice-bowl .secondary-button { width: 100%; min-height: 44px; padding: 7px; }
 .double-practice-chain { width: 100%; }
+
+.pet-room-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: #e4f2eb;
+  color: #224e45;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.pet-room-entry b { margin-left: auto; }
+.pet-room-screen { max-width: 930px; margin: auto; }
+.pet-room-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.pet-room-wallet {
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #fff1c7;
+  color: #694714;
+  font-size: .85rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.pet-room-wallet span { color: #a86e09; }
+.pet-room-layout { display: grid; gap: 16px; }
+.pet-room-care {
+  padding: clamp(10px, 2vw, 18px);
+  border-radius: 24px;
+  background: #f7fcfa;
+  color: #224e45;
+}
+
+.pet-bedroom {
+  position: relative;
+  min-height: 225px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(#e0f2e9 73%, #eddcbf 73%);
+}
+
+.pet-bedroom-window {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  width: 64px;
+  height: 75px;
+  border: 6px solid #fff9e9;
+  border-radius: 34px 34px 6px 6px;
+  background:
+    linear-gradient(90deg, transparent 47%, #fff9e9 47% 53%, transparent 53%),
+    linear-gradient(transparent 62%, #fff9e9 62% 69%, transparent 69%),
+    linear-gradient(#a7dcdc, #e1fbf3);
+  box-shadow: 0 3px 4px #3852491a;
+}
+
+.pet-bedroom-bed {
+  position: absolute;
+  right: 7%;
+  bottom: 28%;
+  width: 39%;
+  height: 39px;
+  border: 4px solid #8e7561;
+  border-top: 9px solid #a68fc3;
+  border-radius: 9px 15px 7px 7px;
+  background: linear-gradient(90deg, #fff4e5 27%, #d7c6ec 27%);
+  box-shadow: 0 7px 0 -3px #8e7561;
+}
+
+.has-blanket .pet-bedroom-bed {
+  border-top-color: #698b87;
+  background: linear-gradient(90deg, #fff4e5 27%, transparent 27%), conic-gradient(#9ec3ad 25%, #f5d490 0 50%, #9ec3ad 0 75%, #f5d490 0) 0 0 / 22px 22px;
+}
+
+.pet-bedroom-animal {
+  position: absolute;
+  left: 26%;
+  bottom: 15%;
+  width: clamp(82px, 27vw, 121px);
+  transition: left .3s ease, bottom .3s ease, transform .3s ease;
+}
+
+.pet-bedroom-animal svg { display: block; width: 100%; }
+.pet-bedroom-rug {
+  position: absolute;
+  bottom: 10%;
+  left: 15%;
+  width: 46%;
+  height: 32px;
+  border: 3px solid #4d8079;
+  border-radius: 50%;
+  background: #84bbb0;
+  box-shadow: inset 0 0 0 3px #aad4c8;
+}
+
+.pet-bedroom-rug::after { content: '✦'; position: absolute; right: 14%; top: 2px; color: #f9e3a9; }
+.pet-bedroom-lamp {
+  position: absolute;
+  top: 19px;
+  right: 17%;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffdb82;
+  box-shadow: 0 0 27px 8px #fff3bb;
+}
+
+.pet-bedroom-lamp::after {
+  content: '';
+  position: absolute;
+  inset: -2px -3px 7px 12px;
+  border-radius: 50%;
+  background: #e0f2e9;
+}
+
+.pet-bedroom.is-sleeping { background: linear-gradient(#3a5368 73%, #b39c87 73%); }
+.pet-bedroom.is-sleeping .pet-bedroom-window { background: #7180ad; }
+.pet-bedroom.is-sleeping .pet-bedroom-lamp::after { background: #3a5368; }
+.pet-bedroom.is-sleeping .pet-bedroom-animal { left: 58%; bottom: 29%; transform: rotate(68deg) scale(.73); }
+#petRoomMood {
+  position: absolute;
+  left: 8px;
+  bottom: 4px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: #fff9ed;
+  color: #234840;
+  font-size: .82rem;
+}
+#petRoomMood:empty { display: none; }
+
+.pet-room-meters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 14px 0;
+}
+
+.pet-room-meters label { font-size: .8rem; }
+.pet-room-meters progress { width: 100%; height: 10px; accent-color: #478979; }
+.pet-room-care-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pet-room-care-actions button { min-height: 44px; padding: 7px 10px; }
+.pet-room-side { min-width: 0; }
+.pet-room-side .story-panel { margin: 0 0 12px; }
+.pet-room-game #petRoomQuestion { margin: 6px 0; font-size: 1.16rem; }
+.pet-room-shop ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.pet-room-shop li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.pet-room-shop button { flex-shrink: 0; min-height: 44px; padding: 6px 9px; }
+@media (min-width: 720px) {
+  .pet-room-layout { grid-template-columns: 1.1fr 1fr; align-items: start; }
+  .pet-bedroom { min-height: 290px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-bedroom-animal { transition: none; }
+}

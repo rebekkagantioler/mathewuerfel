@@ -168,7 +168,7 @@
     if (sale?.profileId !== profile.id || teacherPreview) newSale();
     showScreen('cashier');
   });
-  ui.Back.addEventListener('click', openStories);
+  ui.Back.addEventListener('click', openStoryMenu);
   ui.Mode.addEventListener('change', newSale);
   ui.PriceForm.addEventListener('submit', checkPrice);
   ui.Hint.addEventListener('click', () => {

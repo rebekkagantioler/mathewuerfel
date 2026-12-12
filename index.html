@@ -83,13 +83,27 @@
 
 
 
+      <section id="storyMenuScreen" class="screen stories-screen hidden">
+        <header class="game-header">
+          <button id="storyMenuBack" class="icon-button" type="button" aria-label="Zurück zur Spielauswahl">←</button>
+          <div class="game-title"><small>Mathe im Leben</small><strong>Rechengeschichten</strong></div>
+        </header>
+        <div class="activity-grid story-menu-grid">
+          <button id="storyClassic" class="activity-card story-card" type="button">
+            <span class="activity-picture" aria-hidden="true">🗺️</span><span><strong>Freie Rechengeschichten</strong><em>Sachaufgaben lösen und den Rechenweg aufschreiben</em></span><b aria-hidden="true">→</b>
+          </button>
+          <button id="storyCashier" class="activity-card cashier-card" type="button">
+            <span class="activity-picture" aria-hidden="true">🧾</span><span><strong>Kassiererin</strong><em>Einkäufe zusammenrechnen und Wechselgeld herausgeben</em></span><b aria-hidden="true">→</b>
+          </button>
+          <button id="storyTiles" class="activity-card tiles-card" type="button">
+            <span class="activity-picture" aria-hidden="true">▦</span><span><strong>Fliesen-Werkstatt</strong><em>Böden belegen und Flächen berechnen</em></span><b aria-hidden="true">→</b>
+          </button>
+        </div>
+      </section>
+
       <section id="storiesScreen" class="screen stories-screen hidden">
-        <header class="game-header"><button id="storyHome" class="icon-button" type="button" aria-label="Zurück zur Spielauswahl">←</button><div class="game-title"><small>Mathe im Leben</small><strong>Rechengeschichten</strong></div></header>
+        <header class="game-header"><button id="storyHome" class="icon-button" type="button" aria-label="Zurück zu den Rechengeschichten">←</button><div class="game-title"><small>Rechengeschichten</small><strong>Freie Rechengeschichten</strong></div></header>
         <div id="storyStart" class="story-panel"><span class="story-mark">🗺️</span><h1>Finde deinen Rechenweg</h1><p>Was ist gefragt? Welche Informationen brauchst du? Plane deinen Weg und schreibe deine Rechnungen auf.</p><label for="storyTier">Was möchtest du üben?</label><select id="storyTier"></select><p id="storySummary"></p><button id="storyBegin" class="check-button" type="button">7 Geschichten starten</button></div>
-        <button id="storyCashier" class="activity-card cashier-card" type="button">
-          <span class="activity-picture" aria-hidden="true">🧾</span>
-          <span><strong>Kassiererin</strong><em>Einkäufe zusammenrechnen und Wechselgeld herausgeben</em></span><b aria-hidden="true">→</b>
-        </button>
         <div id="storyQuestion" class="story-panel hidden"><p id="storyBadge" class="eyebrow"></p><progress id="storyRoundProgress" class="story-round-progress" max="7" value="0" aria-label="Gelöste Geschichten von sieben"></progress><h2 id="storyText"></h2><label for="storyWork">Dein Rechenweg</label><p id="storyWorkHelp">Nutze die Rechentastatur. Mit „Neue Zeile“ beginnst du den nächsten Rechenschritt; auch Klammern sind möglich.</p><textarea readonly inputmode="none" id="storyWork" rows="3" spellcheck="false" autocapitalize="off" aria-describedby="storyWorkHelp" placeholder="Meine Rechnungen …"></textarea><div id="storyKeypad" class="math-keypad" role="group" aria-label="Rechentastatur"></div><div class="action-row"><button id="storyHint" class="secondary-button" type="button">Ein Tipp</button><button id="storyCheck" class="check-button" type="button">Rechenweg prüfen</button></div><p id="storyFeedback" class="feedback" role="status"></p><button id="storyNext" class="check-button hidden" type="button">Nächste Geschichte →</button></div>
         <div id="storyFinish" class="story-panel story-finish hidden"><div class="finish-stars" aria-hidden="true">✦ ✨ ✦</div><p class="eyebrow">Runde abgeschlossen</p><h1>Sieben geschafft!</h1><div class="story-finish-count">7 <small>von 7 Geschichten</small></div><p id="storyRoundSummary" role="status"></p><button id="storyAgain" class="check-button" type="button">Noch eine Runde</button><button id="storyChoose" class="text-button" type="button">Anderes Spiel wählen</button></div>
       </section>
@@ -132,6 +146,38 @@
           </div>
           <p id="cashierFeedback" class="feedback" role="status"></p>
           <button id="cashierNext" class="check-button hidden" type="button">Zum nächsten Einkauf →</button>
+        </section>
+      </section>
+
+      <section id="tilesScreen" class="screen stories-screen hidden">
+        <header class="game-header">
+          <button id="tilesBack" class="icon-button" type="button" aria-label="Zurück zu den Rechengeschichten">←</button>
+          <div class="game-title"><small>Rechengeschichten</small><strong>Fliesen-Werkstatt</strong></div>
+        </header>
+        <section class="story-panel tiles-panel">
+          <div class="cashier-toolbar">
+            <label for="tilesMode">Übung</label>
+            <select id="tilesMode">
+              <option value="lay">Fliesen legen</option>
+              <option value="rectangle">Rechtecke berechnen</option>
+              <option value="corner">L-Flächen zerlegen</option>
+            </select>
+          </div>
+          <h2 id="tilesStory" tabindex="-1"></h2>
+          <p id="tilesMeasure"></p>
+          <div id="tilesBoard" class="tiles-board"></div>
+          <p id="tilesCount" aria-live="polite"></p>
+          <form id="tilesForm" novalidate>
+            <label for="tilesAnswer">Wie groß ist die Fläche?</label>
+            <div class="cashier-price">
+              <input id="tilesAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="3" aria-describedby="tilesFeedback">
+              <span>m²</span>
+              <button id="tilesCheck" class="check-button" type="submit">Fläche prüfen</button>
+            </div>
+          </form>
+          <button id="tilesHint" class="text-button" type="button">Ein Tipp</button>
+          <p id="tilesFeedback" class="feedback" role="status"></p>
+          <button id="tilesNext" class="check-button hidden" type="button">Nächster Boden →</button>
         </section>
       </section>
 
@@ -509,6 +555,7 @@
     <script src="app.js"></script>
     <script src="stories.js"></script>
     <script src="cashier.js"></script>
+    <script src="tiles.js"></script>
     <script src="updates.js"></script>
   </body>
 </html>

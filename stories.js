@@ -185,14 +185,20 @@ function storyHint(){
   const task=storyState.task;
   storyUI.storyFeedback.textContent=task.tier===1?'Was ist gesucht? Überlege, was mit den Mengen passiert. Du kannst deine Rechnung mit +, −, × oder ÷ aufschreiben.':`Ein möglicher Anfang ist ${task.steps[0].replace(/\*/g,' × ').replace(/\//g,' ÷ ')} = ${task.results[0]}. Was musst du mit diesem Zwischenergebnis noch herausfinden?`;
 }
-document.getElementById('gamesStoriesCard').addEventListener('click',openStories);
-storyUI.storyHome.addEventListener('click',()=>{saveStoryRound();showScreen('games')});
+function openStoryMenu(){
+  if(!getProfile())return showProfileSelection();
+  showScreen('storyMenu');
+}
+document.getElementById('gamesStoriesCard').addEventListener('click',openStoryMenu);
+document.getElementById('storyMenuBack').addEventListener('click',()=>showScreen('games'));
+document.getElementById('storyClassic').addEventListener('click',openStories);
+storyUI.storyHome.addEventListener('click',()=>{saveStoryRound();openStoryMenu()});
 document.getElementById('storyBegin').addEventListener('click',startStories);
 storyUI.storyCheck.addEventListener('click',checkStory);storyUI.storyHint.addEventListener('click',storyHint);
 storyUI.storyNext.addEventListener('click',()=>{if(!storyState.locked||storyState.finished)return;storyState.question++;nextStory()});
 storyUI.storyWork.addEventListener('input',saveStoryRound);
 document.getElementById('storyAgain').addEventListener('click',openStories);
-document.getElementById('storyChoose').addEventListener('click',()=>showScreen('games'));
+document.getElementById('storyChoose').addEventListener('click',openStoryMenu);
 
 function storyKeyInput(key){
   const field=storyUI.storyWork;

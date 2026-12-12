@@ -721,10 +721,6 @@ body[class*="theme-"] :is(.profile-welcome h1,.teacher-header h1) { color:var(--
   background: linear-gradient(135deg, #f8eed8, #e5f4ed);
 }
 
-#storiesScreen:has(#storyStart.hidden) .cashier-card {
-  display: none;
-}
-
 .cashier-panel,
 body[class*="theme-"] .cashier-panel {
   background: #fffcf5;
@@ -840,3 +836,36 @@ button.cashier-piece:disabled { cursor: default; }
 .minus-progression summary { cursor: pointer; font-weight: 700; }
 .minus-progression p { max-width: 60ch; line-height: 1.5; }
 .minus-stage { margin: 0 0 6px; font-size: .85rem; font-weight: 700; }
+
+.story-menu-grid {
+  grid-template-columns: 1fr;
+  margin-top: 20px;
+}
+
+.tiles-card { background: linear-gradient(135deg, #ddf2f2, #efe8ff); }
+.tiles-board {
+  display: grid;
+  width: min(100%, 28rem, calc(var(--tile-columns) * 3.75rem));
+  grid-template-columns: repeat(var(--tile-columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--tile-rows), minmax(0, 1fr));
+  aspect-ratio: var(--tile-columns) / var(--tile-rows);
+  margin: 14px 0;
+}
+
+.tiles-cell {
+  min-width: 0;
+  padding: 0;
+  border: 1px dashed #7a9fa1;
+  background: #edf5f5;
+  cursor: pointer;
+}
+
+.tiles-cell[aria-pressed="true"], .tiles-floor-part {
+  border: 1px solid #fff;
+  background: #528489;
+}
+
+.tiles-cell:focus-visible { z-index: 1; outline: 3px solid #714dcc; outline-offset: -3px; }
+.tiles-cell:disabled { cursor: default; }
+.tiles-floor-part { border: 0; }
+.tiles-split .tiles-floor-part + .tiles-floor-part { background: #675895; border-left: 2px dashed #fff; }

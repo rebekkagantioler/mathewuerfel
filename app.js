@@ -74,7 +74,9 @@ const AREA_NAMES={plus:'Plus',minus:'Minus',mal:'Mal',geteilt:'Geteilt',stellenw
 const OP_TO_AREA={'+':'plus','-':'minus','*':'mal','/':'geteilt'};
 
 const screens = {
+  storyMenu: document.querySelector('#storyMenuScreen'),
   stories: document.querySelector('#storiesScreen'),
+  tiles: document.querySelector('#tilesScreen'),
   cashier: document.querySelector('#cashierScreen'),
   duel: document.querySelector('#duelScreen'),
   profiles: document.querySelector('#profileScreen'),

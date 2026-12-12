@@ -8,7 +8,8 @@ const profile={id:'cashier-test',name:'Test',emoji:'🌟',areaStars:{},areaRecen
 profiles=[profile];
 activeProfileId=profile.id;
 teacherPreview=false;
-openStories();
+document.getElementById('gamesStoriesCard').click();
+assert(!screens.storyMenu.classList.contains('hidden'),'Missing story menu');
 document.getElementById('storyCashier').click();
 assert(!screens.cashier.classList.contains('hidden'),'Cashier not reachable from stories');
 for(const mode of ['euros','cents']){
@@ -48,5 +49,5 @@ for(const mode of ['euros','cents']){
  assert(get('Change').classList.contains('hidden')&&get('Price').value==='','Next customer did not reset the sale');
 }
 get('Back').click();
-assert(!screens.stories.classList.contains('hidden'),'Back did not return to stories');
+assert(!screens.storyMenu.classList.contains('hidden'),'Back did not return to story menu');
 return 'Passed: story entrance, whole euros and cents, price and change validation, real money images, undo, rewards, reset and back';

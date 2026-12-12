@@ -1,8 +1,8 @@
-const CACHE_NAME = 'zahlen-abenteuer-v44';
+const CACHE_NAME = 'zahlen-abenteuer-v49';
 const CORE_ASSETS = [
-  './', './index.html', './app.js', './collection.js', './duel.js', './story-pool.js', './stories.js', './exercise-difficulty.js', './cashier.js', './tiles.js', './double-practice.js', './pet-room.js', './number-pad.js', './updates.js',
+  './', './index.html', './app.js', './collection.js', './duel.js', './story-pool.js', './stories.js', './exercise-difficulty.js', './cashier.js', './tiles.js', './double-dice.js', './double-practice.js', './pet-room.js', './number-pad.js', './updates.js',
   './assets/accessories/cat-crown.png',
-  './assets/pet-room/bedroom.jpg', './assets/pet-room/bathroom.jpg', './assets/pet-room/dining-room.jpg', './assets/pet-room/food.png', './assets/pet-room/animals.png', './assets/pet-room/animals-asleep.png',
+  './assets/pet-room/bedroom.jpg', './assets/pet-room/bathroom.jpg', './assets/pet-room/dining-room.jpg', './assets/pet-room/food.png', './assets/pet-room/animals.png', './assets/pet-room/animals-tired.png', './assets/pet-room/animals-asleep.png',
   './assets/money/1.jpg', './assets/money/2.jpg', './assets/money/5.jpg', './assets/money/10.jpg', './assets/money/20.jpg', './assets/money/50.jpg',
   './assets/money/100.jpg', './assets/money/200.jpg', './assets/money/500.jpg', './assets/money/1000.jpg', './assets/money/2000.jpg', './assets/money/5000.jpg',
   './assets/figures/cat.png', './assets/figures/rabbit.png', './assets/figures/dog.png', './assets/figures/fox.png', './assets/figures/fairy.png', './assets/figures/mermaid.png',

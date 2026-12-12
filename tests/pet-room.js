@@ -22,6 +22,7 @@ showScreen('activities');
 enter();
 const room=profile.petRoom;
 assert(!screens.petRoom.classList.contains('hidden')&&get('Name').textContent==='Mila','Pet room not reachable at the start');
+assert(get('Animal').dataset.tiredness==='awake','Pet should start alert');
 const checkArtwork=async element=>{
  const background=getComputedStyle(element).backgroundImage;
  const source=/url\("(.*)"\)/.exec(background)?.[1];
@@ -66,17 +67,25 @@ for(let round=0;round<2;round++){
   const explanation=/Hälfte|Doppelte/.test(task.question);
   assert(get('Lesson').classList.contains('hidden')!==explanation,'Wrong teaching hint visibility');
   if(explanation){
-   assert(get('Lesson').querySelectorAll('.pet-lesson-groups span').length===2,'Explanation is missing two visible groups');
-   assert(get('Lesson').textContent.includes(task.question.includes('Hälfte')?'gerecht':'dieselbe Menge'),'Explanation does not teach the concept');
+   const half=task.question.includes('Hälfte');
+   const choices=[...get('Lesson').querySelectorAll('button.double-dice-picture')];
+   assert(choices.length===(half?2:3),'Interactive dice pictures are missing');
+   submit(task.answer);
+   assert(room.round.tasks[room.round.index]===task,'Answer accepted before working with dice');
+   for(const digit of String(task.answer))key('Backspace');
+   choices.find(button=>button.querySelectorAll('i').length===(half?task.answer:task.answer/2)).click();
   }
   submit(task.answer);
  }
  get('Form').requestSubmit();
  assert(!room.round&&room.coins===before+12,'Wrong reward or reward granted twice');
+ assert(get('Animal').dataset.tiredness===(round===0?'tired':'exhausted'),'Pet appearance did not follow its energy');
 }
 assert(room.energy===0&&get('Replay').classList.contains('hidden'),'Playing remains available with an empty battery');
 get('FinishBack').click();
 assert(!screens.petRoom.classList.contains('hidden')&&get('Play').classList.contains('hidden'),'Room did not show the empty battery');
+assert(getComputedStyle(sprite).backgroundImage.includes('animals-tired.png'),'Drooping eyelids illustration missing');
+await checkArtwork(sprite);
 buy('pear');
 get('ShowDining').click();
 assert(room.food.pear===1&&room.food.apple===1&&room.coins===21,'Purchased food not added to the existing stock');
@@ -139,6 +148,7 @@ try{
  get('Back').click();
  enter();
  assert(getProfile().petRoom.energy===8&&!get('Play').classList.contains('hidden'),'Energy did not recharge after sleeping');
+ assert(get('Animal').dataset.tiredness==='awake','Pet still looks tired after sleeping');
 }finally{Date.now=now}
 assert(document.documentElement.scrollWidth<=innerWidth+1,'Pet room overflows');
 get('Back').click();

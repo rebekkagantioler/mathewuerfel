@@ -20,6 +20,8 @@
     'BedroomActions','Pantry','PantryMessage','FoodList','BowlFood'
   ].map(key => [key, document.getElementById(`petRoom${key}`)]));
   let shownProfile;
+  let diceTask;
+  let roundDice;
   let wakeTimer;
   let activeRoom = 'bedroom';
   let selectedFoodId = null;
@@ -82,6 +84,8 @@
     ui.Name.textContent = name;
     ui.Coins.value = room.coins;
     ui.Animal.dataset.pet = animal.id;
+    const tiredness = room.energy <= maxEnergy / 4 ? 'exhausted' : room.energy <= maxEnergy / 2 ? 'tired' : 'awake';
+    ui.Animal.dataset.tiredness = tiredness;
     ui.Bedroom.classList.toggle('is-dining', dining);
     ui.Bedroom.classList.toggle('is-bath', bath);
     ui.Bedroom.classList.toggle('is-sleeping', sleeping);
@@ -103,7 +107,9 @@
     ui.Fullness.value = room.fullness;
     ui.Cleanliness.value = room.cleanliness;
     ui.Mood.textContent = sleeping ? `Schläft noch ${Math.ceil((room.wakeAt - now) / 1000)} s`
-      : room.energy === 0 ? `${name} braucht Schlaf.` : room.fullness <= 25 ? `${name} hat Hunger.` : '';
+      : room.energy === 0 ? `${name} braucht Schlaf.`
+      : tiredness !== 'awake' ? `${name} ist ${tiredness === 'exhausted' ? 'sehr ' : ''}müde.`
+      : room.fullness <= 25 ? `${name} hat Hunger.` : '';
     if (dining) renderPantry(room, sleeping, name);
     [...ui.Dirt.children].forEach((spot, index) => {
       spot.classList.toggle('hidden', index >= Math.ceil((100 - room.cleanliness) / 10));
@@ -128,22 +134,15 @@
     ui.RoundProgress.textContent = `Aufgabe ${round.index + 1} von ${round.tasks.length}`;
     ui.Question.textContent = task.question;
     ui.Lesson.classList.toggle('hidden', !half && !double);
-    if (!half && !double) return;
-
-    const example = (half ? task.answer : task.answer / 2) === 3 ? 4 : 3;
-    const dots = '●'.repeat(example);
-    const groups = document.createElement('span');
-    groups.className = 'pet-lesson-groups';
-    groups.setAttribute('aria-hidden', 'true');
-    for (let group = 0; group < 2; group++) {
-      const bowl = document.createElement('span');
-      bowl.textContent = dots;
-      groups.append(bowl);
+    if (!half && !double) {
+      diceTask = null;
+      roundDice = null;
+      return;
     }
-    const explanation = half
-      ? `Halbieren heißt gerecht auf zwei Schalen verteilen. Aus ${example * 2} Punkten werden ${example} pro Schale.`
-      : `Verdoppeln heißt, dieselbe Menge dazulegen. ${example} Punkte plus ${example} Punkte sind ${example * 2}.`;
-    ui.Lesson.replaceChildren(explanation, groups);
+    if (diceTask !== task) {
+      roundDice = mountDoubleDice(ui.Lesson, {half, base:half ? task.answer : task.answer / 2});
+      diceTask = task;
+    }
   }
 
   function renderPantry(room, sleeping, name) {
@@ -410,6 +409,11 @@
     const answered = changeRoom(room => {
       if (screens.petGame.classList.contains('hidden') || !room.round || room.wakeAt || room.energy <= 0) return false;
       const task = room.round.tasks[room.round.index];
+      if (roundDice && !roundDice.isReady()) {
+        ui.GameFeedback.textContent = task.question.includes('Hälfte')
+          ? 'Kreise zuerst eine Gruppe ein.' : 'Wähle zuerst das passende zweite Würfelbild.';
+        return false;
+      }
       const answer = ui.Answer.value.trim();
       if (!/^\d+$/.test(answer) || Number(answer) !== task.answer) {
         ui.GameFeedback.textContent = answer ? 'Versuch es noch einmal.' : 'Gib deine Lösung ein.';

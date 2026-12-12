@@ -18,32 +18,98 @@ try{
   }
   assert(exchanges>0&&exchanges<230,'Missing easy/advanced mixture');
  }
+ const bridge={};
+ for(let attempt=0;attempt<30;attempt++){
+  const {a,b}=makeMinusTask(bridge,1000,attempt%6);
+  assert(a>=100&&a%10===0&&b===a%100,'Entry did not start by subtracting all the tens');
+ }
+ const bridgeStats=minusLearning(bridge,1000);
+ bridgeStats.correct=20;bridgeStats.recent=Array(10).fill(true);
+ for(let attempt=0;attempt<30;attempt++){
+  const simple=makeMinusTask(bridge,1000,1);
+  const challenge=makeMinusTask(bridge,1000,2);
+  assert(simple.b===simple.a%100,'Advanced practice lost easy review');
+  const unit=Math.pow(10,Math.floor(Math.log10(challenge.b)));
+  assert(Math.floor(challenge.a/unit)%10===0,'Advanced challenge did not require an exchange');
+ }
  profile.minusPractice={};
- document.getElementById('minusRange').value='10000';startPlaceValueGame('minus');
- assert(elements.placeValueHouses.children.length===4,'Missing place values');
- placeValueState.counts=PLACE_VALUES.map(unit=>Math.floor(placeValueState.target/unit)%10);checkPlaceValue();
- assert(minusLearning(profile,10000).correct===1&&minusLearning(profile,100).correct===0,'Range progress mixed');
- const stats=minusLearning(profile,10000);stats.correct=20;stats.recent=Array(10).fill(true);nextPlaceValueQuestion();
- assert(!placeValueState.faded,'Automatic fade still active');
- openTeacherArea();
- const input=document.querySelector('[data-minus-without-houses="10000"]');input.checked=true;saveTeacherMinusSettings();
- assert(stats.tryWithoutHouses===true&&!minusLearning(profile,100).tryWithoutHouses,'Teacher range setting mixed');
- assert(JSON.parse(localStorage.getItem(STORAGE_KEY))[0].minusPractice['10000'].tryWithoutHouses===true,'Teacher setting not persisted');
- renderTeacherDashboard();assert(input.checked,'Setting not restored');
- showScreen('placeValue');nextPlaceValueQuestion();
- assert(placeValueState.faded&&!document.getElementById('placeMinusHelp').classList.contains('hidden'),'Missing help button');
- assert(elements.placeValueHouses.classList.contains('hidden'),'House visible before help');
- document.getElementById('placeMinusHelp').click();assert(!elements.placeValueHouses.classList.contains('hidden'),'Help did not restore houses');
- nextPlaceValueQuestion();assert(!placeValueState.helped&&elements.placeValueHouses.classList.contains('hidden'),'Help persisted into next task');
- placeValueState.answer='99999';checkPlaceValue();assert(minusLearning(profile,10000).recent.at(-1)===false,'Failure not recorded');
- const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));assert(saved[0].minusPractice['10000'].recent.at(-1)===false,'Learning not persisted');
- // Use the existing actual exchange interaction to remove five hundreds.
- placeValueState.startValue=7000;placeValueState.subtrahend=500;placeValueState.target=6500;placeValueState.counts=[7,0,0,0];placeValueState.helped=true;renderPlaceValue();
+ const stats=minusLearning(profile,10000);
+ const hidden=()=>elements.placeValueHouses.classList.contains('hidden');
+ const submit=value=>{
+  for(const digit of String(value))workshopAnswerInput(digit);
+  checkPlaceValue();
+ };
+ const buildAnswer=()=>{
+  placeValueState.counts=PLACE_VALUES.map(unit=>Math.floor(placeValueState.target/unit)%10);
+  checkPlaceValue();
+ };
+ document.getElementById('minusRange').value='10000';
+ startPlaceValueGame('minus');
+ assert(hidden()&&document.getElementById('minusStage').textContent.includes('0 von 10'),'Missing estimate-first flow or progress');
+ checkPlaceValue();
+ assert(hidden()&&stats.recent.length===0,'Empty estimate revealed the houses or changed progress');
+ submit(99999);
+ assert(!hidden()&&stats.recent.at(-1)===false,'First answer did not reveal the houses or record the attempt');
+ const answer=placeValueState.answer;
+ workshopAnswerInput('⌫');resetPlaceValue();
+ assert(placeValueState.answer===answer,'Comparison changed the first answer');
+ buildAnswer();
+ assert(stats.solved===1&&stats.correct===0&&stats.recent.length===1,'Corrected task should count as solved once');
+ assert(elements.placeValueFeedback.textContent.includes(formatNumber(Number(answer))),'Missing comparison with original answer');
+ assert(minusLearning(profile,100).correct===0,'Range progress mixed');
+ elements.placeValueCheck.click();
+ assert(hidden()&&document.getElementById('minusStage').textContent.includes('1 von 10'),'Next task did not reset the houses or update progress');
+
+ stats.solved=9;
+ submit(99999);buildAnswer();elements.placeValueCheck.click();
+ assert(stats.solved===10&&getMinusStage(stats)==='Mehr Stellen','Correction cannot progress out of entry level');
+ stats.correct=19;stats.recent=Array(9).fill(true);
+ submit(placeValueState.target);buildAnswer();elements.placeValueCheck.click();
+ assert(stats.correct===20&&getMinusStage(stats)==='Mit Entbündeln im Wechsel','Correct mental answers did not unlock occasional exchanges');
+ const saved=JSON.parse(localStorage.getItem(STORAGE_KEY))[0].minusPractice['10000'];
+ assert(saved.solved===11&&saved.correct===20&&saved.recent.at(-1)===true,'Progress was not persisted');
+
+ // Use the existing exchange interaction after a first estimate.
+ placeValueState.startValue=7000;placeValueState.secondNumber=500;placeValueState.target=6500;
+ placeValueState.initial=[7,0,0,0];placeValueState.counts=[...placeValueState.initial];submit(6500);
  assert(exchangePlaceSelection(0,1,1),'Could not split thousand');
  for(let i=0;i<5;i++)removePlaceCount(1);
  assert(placeValueNumber(placeValueState.counts)===6500,'Borrowing changed value');
- nextPlaceValueQuestion();for(const digit of String(placeValueState.target))minusAnswerInput(digit);
- checkPlaceValue();assert(placeValueState.locked,'Mental answer rejected');
- input.checked=false;saveTeacherMinusSettings();nextPlaceValueQuestion();assert(!placeValueState.faded&&!elements.placeValueHouses.classList.contains('hidden'),'Could not restore always-visible houses');
- showScreen('activities');return 'Passed: 3,000 generated tasks, beginner exchanges excluded, easy review, range isolation, help reset, persistence, 7000−500';
+
+ // The same locations stay filled, including across an exchange.
+ nextPlaceValueQuestion();
+ placeValueState.initial=[0,0,5,4];placeValueState.counts=[...placeValueState.initial];
+ submit(1);
+ const house=index=>elements.placeValueHouses.children[index];
+ const occupied=index=>[...house(index).querySelectorAll('.filled')].map(point=>point.dataset.slot);
+ const [first,second,...rest]=occupied(2);
+ house(2).querySelector(`[data-slot="${second}"]`).click();
+ assert(occupied(2).join()=== [first,...rest].join(),'Tapped point shifted other points');
+ assert(house(2).querySelectorAll('.removed-point').length===1,'Missing empty marker at removed position');
+ const previousOnes=occupied(3);
+ house(2).querySelector(`[data-slot="${first}"]`).dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+ assert(occupied(2).join()===rest.join(),'Exchange moved the wrong source point');
+ const onesAfter=occupied(3);
+ assert(onesAfter.length===14&&onesAfter.slice(0,4).join()===previousOnes.join(),'Exchange displaced existing ones');
+ house(3).querySelector(`[data-slot="${onesAfter[8]}"]`).click();
+ assert(occupied(3).join()===onesAfter.filter((_,index)=>index!==8).join(),'Removing an exchanged point shifted other points');
+ resetPlaceValue();
+ assert(occupied(2).join()===[first,second,...rest].join()&&occupied(3).join()===previousOnes.join(),'Reset did not restore the original positions');
+
+ openTeacherArea();
+ const input=document.querySelector('[data-minus-without-houses="10000"]');
+ input.checked=true;saveTeacherMinusSettings();
+ assert(stats.tryWithoutHouses===true&&!minusLearning(profile,100).tryWithoutHouses,'Teacher range setting mixed');
+ assert(JSON.parse(localStorage.getItem(STORAGE_KEY))[0].minusPractice['10000'].tryWithoutHouses===true,'Teacher setting not persisted');
+ showScreen('placeValue');nextPlaceValueQuestion();
+ assert(hidden(),'Teacher shortcut revealed houses before answer');
+ submit(placeValueState.target);
+ const shortcut=document.getElementById('placeMinusContinue');
+ assert(!shortcut.classList.contains('hidden')&&!hidden(),'Correct first answer did not offer optional shortcut');
+ shortcut.click();
+ assert(placeValueState.locked,'Mental shortcut failed');
+ elements.placeValueCheck.click();
+ submit(99999);
+ assert(shortcut.classList.contains('hidden')&&!hidden(),'Wrong first answer allowed skipping the comparison');
+ showScreen('activities');return 'Passed: generated tasks, separate ranges, estimate before houses, corrected tasks advance, confident answers unlock borrowing, saved progress, optional teacher shortcut, 7000−500';
 }finally{window.setTimeout=timeout;teacherPreview=false}

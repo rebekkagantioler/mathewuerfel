@@ -21,7 +21,7 @@ try{
  practiceRows.times.clear();showScreen('start');continuePractice('times');assert(!screens.start.classList.contains('hidden'),'Empty rows started game');
  startPlaceValueGame('build');assert(elements.placeValueHouses.children.length===4,'Missing empty houses');
  for(let from=0;from<3;from++){
-  startPlaceValueGame('minus');const s=placeValueState;s.counts=[0,0,0,0];s.counts[from]=1;renderPlaceValue();
+  startPlaceValueGame('minus');workshopAnswerInput('1');checkPlaceValue();const s=placeValueState;s.counts=[0,0,0,0];s.counts[from]=1;renderPlaceValue();
   const before=placeValueNumber(s.counts);assert(exchangePlaceSelection(from,1,from+1),'Could not unbundle');
   assert(s.counts[from]===0&&s.counts[from+1]===10&&placeValueNumber(s.counts)===before,'Unbundle changed value');
   s.mode='trade';renderPlaceValue();
@@ -33,7 +33,7 @@ try{
   assert(!exchangePlaceSelection(from,1,from+2),'Allowed nonadjacent exchange');
  }
  // Exercise the same pointer handlers used on an iPad, with real drop hit testing.
- startPlaceValueGame('minus');placeValueState.counts=[1,0,0,0];renderPlaceValue();
+ startPlaceValueGame('minus');workshopAnswerInput('1');checkPlaceValue();placeValueState.counts=[1,0,0,0];renderPlaceValue();
  const destination=elements.placeValueHouses.children[1].querySelector('header');destination.scrollIntoView({block:'center'});
  const token=elements.placeValueHouses.children[0].querySelector('.filled');token.setPointerCapture=()=>{};
  const origin=token.getBoundingClientRect(),target=destination.getBoundingClientRect();

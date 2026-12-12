@@ -265,33 +265,58 @@ function flashCatchError(message='⚡ Falsch gefangen!'){
   window.setTimeout(()=>{elements.catchFlash.classList.remove('show');elements.catchArena.classList.remove('wrong-catch')},1250);
 }
 
-function minusLearning(profile,range){
+function workshopPractice(profile,range,mode){
   if(!profile)return {correct:0,recent:[]};
-  profile.minusPractice ||= {};
-  return profile.minusPractice[range] ||= {correct:0,recent:[]};
+  const key=mode==='plus'?'plusPractice':'minusPractice';
+  profile[key]||={};
+  return profile[key][range]||={correct:0,recent:[]};
 }
-function getMinusStage(stats){
-  if(stats.correct<10)return 'Einstieg';
+function minusLearning(profile,range){return workshopPractice(profile,range,'minus')}
+function getMinusStage(stats,mode='minus'){
+  if((stats.solved??stats.correct)<10)return 'Einstieg';
   const recent=stats.recent.slice(-10);
-  if(stats.correct>=20&&recent.filter(Boolean).length>=8)return 'Mit Entbündeln im Wechsel';
+  if(stats.correct>=20&&recent.filter(Boolean).length>=8)return mode==='plus'?'Mit Bündeln im Wechsel':'Mit Entbündeln im Wechsel';
   return 'Mehr Stellen';
 }
-function makeMinusTask(profile,range){
-  const stats=minusLearning(profile,range);
-  const secure=getMinusStage(stats)==='Mit Entbündeln im Wechsel';
-  // Keep at least two thirds of tasks free of exchanges, including after mastery.
-  const exchange=secure&&Math.random()<.3;
-  const powers=range===100?[1,10]:range===1000?[1,10,100]:[1,10,100,1000];
-  const unit=powers[randomInt(range>100&&stats.correct<20?1:0,powers.length-1)];
-  let digits=powers.map(()=>stats.correct<10?0:randomInt(0,8));
-  digits[digits.length-1]=randomInt(1,8);
-  const index=powers.indexOf(unit);
-  digits[index]=randomInt(2,8);
-  let a=digits.reduce((sum,d,i)=>sum+d*powers[i],0);
-  let b=randomInt(1,digits[index])*unit;
-  if(exchange&&index<powers.length-1){digits[index]=0;digits[index+1]=Math.max(1,digits[index+1]);a=digits.reduce((sum,d,i)=>sum+d*powers[i],0);b=randomInt(1,9)*unit}
-  return {a,b};
+function makeWorkshopTask(profile,range,mode,question){
+  const stats=workshopPractice(profile,range,mode);
+  const stage=getMinusStage(stats,mode);
+  const plus=mode==='plus';
+  const highest=range/10;
+  const powers=PLACE_VALUES.filter(power=>power<=highest);
+  const step=Math.min(9,stats.solved??stats.correct);
+  const slot=(question??randomInt(0,5))%3;
+  const review=stage!=='Einstieg'&&slot===1;
+  if(stage==='Einstieg'||review){
+    const base=stage==='Einstieg'?step:0;
+    const activeUnit=Math.max(1,highest/(base>=6?100:10));
+    const digit=randomInt(2,7);
+    const a=activeUnit===highest?digit*activeUnit:randomInt(2,7)*highest+digit*activeUnit;
+    const b=(base<3?(plus?1:digit):randomInt(1,plus?9-digit:digit-1))*activeUnit+(base>=6?highest:0);
+    return {a,b};
+  }
+
+  const digits=powers.map(()=>randomInt(2,7));
+  const tens=powers.length-1;
+  const index=randomInt(1,tens);
+  const exchange=stage.startsWith('Mit ')&&slot===2;
+  let b;
+  if(exchange){
+    if(plus){
+      b=randomInt(10-digits[index],9)*powers[index];
+    }else{
+      digits[index]=0;
+      b=randomInt(1,9)*powers[index];
+    }
+  }else{
+    const other=powers.length===2?0:(index===tens?index-1:index+1);
+    b=randomInt(1,plus?9-digits[index]:digits[index])*powers[index]
+      +randomInt(1,plus?9-digits[other]:digits[other])*powers[other];
+  }
+  return {a:digits.reduce((sum,digit,index)=>sum+digit*powers[index],0),b};
 }
+function makeMinusTask(profile,range,question){return makeWorkshopTask(profile,range,'minus',question)}
+function isArithmeticWorkshop(mode){return mode==='minus'||mode==='plus'}
 function startConceptGame(operation){
   if(operation==='*'&&requestRows('concept',()=>startConceptGame(operation)))return;conceptState={operation,question:0,score:0,a:3,b:2,result:5,step:0,answer:'',remainderAnswer:'',activeAnswerField:'quotient',hasRemainder:false,remainder:0,locked:false,retry:0,faded:false};elements.conceptScore.textContent='0';showScreen('concept');nextConceptQuestion()}
 function nextConceptQuestion(){
@@ -511,12 +536,15 @@ function finishNumberLineGame(){elements.numberLineFinalScore.textContent=number
 
 const PLACE_VALUES=[1000,100,10,1],PLACE_NAMES=['Tausender','Hunderter','Zehner','Einer'],PLACE_SHORT=['T','H','Z','E'];
 function openPlaceValueWorkshop(){showScreen('placeValueStart')}
-function startPlaceValueGame(mode){placeValueState={mode,range:Number(document.getElementById('minusRange').value),question:0,score:0,target:0,counts:[0,0,0,0],initial:[],positions:[[],[],[],[]],tradeIndex:3,subtrahend:0,startValue:0,locked:false};elements.placeValueScore.textContent='0';elements.placeValueModeTitle.textContent=mode==='build'?'Zahl bauen':mode==='trade'?'Tausch-Challenge':'Minus-Werkstatt';showScreen('placeValue');nextPlaceValueQuestion()}
+function startPlaceValueGame(mode){
+  if(mode==='plus')elements.placeValueHouses.before(elements.placeValueTray);
+  else elements.placeValueHouses.after(elements.placeValueTray);
+  placeValueState={mode,range:Number(document.getElementById('minusRange').value),question:0,score:0,target:0,counts:[0,0,0,0],initial:[],positions:[[],[],[],[]],tradeIndex:3,secondNumber:0,startValue:0,locked:false};elements.placeValueScore.textContent='0';elements.placeValueModeTitle.textContent=mode==='build'?'Zahl bauen':mode==='trade'?'Tausch-Challenge':mode==='plus'?'Plus-Werkstatt':'Minus-Werkstatt';showScreen('placeValue');nextPlaceValueQuestion()}
 function nextPlaceValueQuestion(){
   if(placeValueState.question>=6)return finishPlaceValueGame();
-  const s=placeValueState;s.locked=false;s.failed=false;s.helped=false;s.answer='';
+  const s=placeValueState;s.locked=false;s.comparing=false;s.workshopSlots=[];s.answer='';
   const minusStage=document.getElementById('minusStage');
-  minusStage.classList.toggle('hidden',s.mode!=='minus');
+  minusStage.classList.toggle('hidden',!isArithmeticWorkshop(s.mode));
   if(s.mode==='build'){
     s.target=randomInt(12,9999);s.counts=[0,0,0,0];s.initial=[0,0,0,0];s.positions=[[],[],[],[]];
     const digits=[Math.floor(s.target/1000)%10,Math.floor(s.target/100)%10,Math.floor(s.target/10)%10,s.target%10];
@@ -530,17 +558,27 @@ function nextPlaceValueQuestion(){
     elements.placeValueTask.textContent=`Bündle ${formatNumber(s.target)}.`;
   }else{
     const profile=getProfile();
-    const stage=getMinusStage(minusLearning(profile,s.range));
-    minusStage.textContent=`Bis ${formatNumber(s.range)} · ${stage}`;
-    let task=makeMinusTask(profile,s.range);
-    for(let retry=0;retry<12&&task.a===s.startValue&&task.b===s.subtrahend;retry++){
-      task=makeMinusTask(profile,s.range);
+    const plus=s.mode==='plus';
+    const stats=workshopPractice(profile,s.range,s.mode);
+    const stage=getMinusStage(stats,s.mode);
+    const solved=stats.solved??stats.correct;
+    const correctRecent=stats.recent.slice(-10).filter(Boolean).length;
+    const progress=stage==='Einstieg' ? `${solved} von 10 Aufgaben gelöst`
+      : stage==='Mehr Stellen' ? `${Math.min(20,stats.correct)} von 20 richtigen ersten Antworten · zuletzt ${correctRecent} von 10 richtig (8 nötig)` : '';
+    minusStage.textContent=[`Bis ${formatNumber(s.range)}`,stage,progress].filter(Boolean).join(' · ');
+    let task=makeWorkshopTask(profile,s.range,s.mode,s.question);
+    for(let retry=0;retry<12&&task.a===s.startValue&&task.b===s.secondNumber;retry++){
+      task=makeWorkshopTask(profile,s.range,s.mode,s.question);
     }
-    s.startValue=task.a;s.subtrahend=task.b;s.target=task.a-task.b;
+    s.startValue=task.a;s.secondNumber=task.b;s.target=plus?task.a+task.b:task.a-task.b;
+    if(plus){
+      s.initialAddends=PLACE_VALUES.map(unit=>Math.floor(task.b/unit)%10);
+      s.remainingAddends=[...s.initialAddends];
+    }
     s.counts=PLACE_VALUES.map(unit=>Math.floor(task.a/unit)%10);s.initial=[...s.counts];
-    s.faded=getProfile()?.minusPractice?.[s.range]?.tryWithoutHouses===true;
-    elements.placeValueInstruction.textContent=s.faded?'Rechne im Kopf. Mit Hilfe kannst du die Häuser wieder öffnen.':'Nimm die passenden Punkte weg. Ein großer Punkt lässt sich in zehn kleinere aufteilen.';
-    elements.placeValueTask.textContent=`${formatNumber(s.startValue)} − ${formatNumber(s.subtrahend)} = ?`;
+    s.allowMentalFinish=!plus&&stats.tryWithoutHouses===true;
+    elements.placeValueInstruction.textContent='Gib zuerst dein Ergebnis ein. Danach kannst du es mit den Würfelhäusern vergleichen.';
+    elements.placeValueTask.textContent=`${formatNumber(s.startValue)} ${plus?'+':'−'} ${formatNumber(s.secondNumber)} = ?`;
 
   }
   s.houseRange=[0,3];s.selectedTokens=[];s.selectedPlace=null;
@@ -566,18 +604,59 @@ function makePlaceToken(index){
   for(let i=0;i<10;i+=1){const dot=document.createElement('i');dot.className='place-token-dot';oval.append(dot)}
   return oval;
 }
-function makePlaceFive(index,filledHere){
-  const s=placeValueState;const five=document.createElement('div');five.className='place-five';
+function makePlaceFive(index,filledHere,offset=0,slots){
   const active=DICE5_PATTERNS[filledHere];
+  const five=document.createElement('div');five.className='place-five';
   for(let spot=0;spot<5;spot+=1){
-    const slotEl=document.createElement('button');slotEl.type='button';slotEl.className='place-slot';
-    if(active.includes(spot)){slotEl.classList.add('filled');slotEl.append(makePlaceToken(index));if(s.mode==='minus')slotEl.title='Zum Entfernen tippen'}
-    five.append(slotEl);
+    const slot=document.createElement('button');slot.type='button';slot.className='place-slot';
+    if(slots?slots[offset+spot]:active.includes(spot)){
+      slot.classList.add('filled');
+      slot.append(makePlaceToken(index));
+      if(slots){
+        slot.dataset.slot=offset+spot;
+        slot.title='Zum Entfernen tippen';
+      }
+    }else{
+      slot.disabled=true;
+      if(slots?.[offset+spot]===false)slot.classList.add('removed-point');
+    }
+    five.append(slot);
   }
   return five;
 }
-function removePlaceCount(index){
+function getWorkshopSlots(index){
+  const s=placeValueState;
+  const count=s.counts[index];
+  const saved=s.workshopSlots[index];
+  if(saved&&saved.filter(Boolean).length===count)return saved;
+  const slots=[];
+  for(let remaining=count;remaining>0;remaining-=10){
+    const top=DICE5_PATTERNS[Math.max(0,Math.min(5,remaining-5))];
+    const bottom=DICE5_PATTERNS[Math.min(5,remaining)];
+    slots.push(...[top,bottom].flatMap(pattern=>Array.from({length:5},(_,spot)=>pattern.includes(spot)?true:null)));
+  }
+  s.workshopSlots[index]=slots;
+  return slots;
+}
+function addWorkshopSlot(slots){
+  const order=[7,5,9,6,8,2,0,4,1,3];
+  for(let offset=0;offset<slots.length;offset+=10){
+    const vacant=order.find(spot=>!slots[offset+spot]);
+    if(vacant!==undefined){
+      slots[offset+vacant]=true;
+      return;
+    }
+  }
+  slots.push(null,null,null,null,null,null,null,true,null,null);
+}
+function removePlaceCount(index,position){
   const s=placeValueState;if(s.locked||s.counts[index]<=0)return;
+  if(s.mode==='minus'){
+    const slots=getWorkshopSlots(index);
+    const spot=position??slots.indexOf(true);
+    if(!slots[spot])return;
+    slots[spot]=false;
+  }
   s.counts[index]-=1;renderPlaceValue();
 }
 const FREE_FALLBACK_SPOTS=[[22,20],[58,15],[80,38],[18,50],[48,45],[78,68],[28,78],[62,80],[12,32],[70,22]];
@@ -599,24 +678,31 @@ function removeFreePosition(index,posIndex){
   s.positions[index].splice(posIndex,1);s.counts[index]=Math.max(0,s.counts[index]-1);
   renderPlaceValue();
 }
-function renderMinusAnswer(){
-  const s=placeValueState,area=document.getElementById('minusAnswerArea');
-  area.classList.toggle('hidden',s.mode!=='minus'||!s.faded);
-  document.getElementById('placeMinusHelp').classList.toggle('hidden',s.mode!=='minus'||!s.faded||s.helped);
-  for(const element of [elements.placeValueHouses,elements.placeValueActions,elements.placeValueReading])element.classList.toggle('hidden',s.mode==='minus'&&s.faded&&!s.helped);
-  document.getElementById('minusAnswer').textContent=s.answer||'?';
+function renderWorkshopAnswer(){
+  const s=placeValueState,arithmetic=isArithmeticWorkshop(s.mode);
+  const comparing=arithmetic&&s.comparing;
+  document.getElementById('minusAnswerArea').classList.toggle('hidden',!arithmetic);
+  document.getElementById('minusAnswerKeys').classList.toggle('hidden',comparing);
+  document.getElementById('placeMinusContinue').classList.toggle('hidden',!comparing||!s.allowMentalFinish||Number(s.answer)!==s.target||s.locked);
+  for(const element of [elements.placeValueHouses,elements.placeValueActions,elements.placeValueReading])element.classList.toggle('hidden',arithmetic&&!comparing);
+  document.getElementById('minusAnswer').textContent=s.answer?formatNumber(Number(s.answer)):'?';
+  elements.placeValueCheck.textContent=!arithmetic?'Prüfen':s.locked?'Nächste Aufgabe':comparing?'Vergleich prüfen':'Mit Würfelhäusern vergleichen';
 }
-function minusAnswerInput(key){
-  const s=placeValueState;if(s.mode!=='minus'||!s.faded||s.locked)return;
+function workshopAnswerInput(key){
+  const s=placeValueState;if(!isArithmeticWorkshop(s.mode)||s.comparing||s.locked)return;
   if(key==='⌫')s.answer=s.answer.slice(0,-1);else if(s.answer.length<5)s.answer+=key;
-  renderMinusAnswer();
+  renderWorkshopAnswer();
 }
-function recordPlaceMinus(success){
-  const s=placeValueState;if(teacherPreview||!getProfile()||s.mode!=='minus')return;
-  const stats=minusLearning(getProfile(),s.range);stats.recent.push(success);stats.recent=stats.recent.slice(-20);if(success)stats.correct++;
+function recordWorkshopAnswer(success){
+  const s=placeValueState;if(teacherPreview||!getProfile()||!isArithmeticWorkshop(s.mode))return;
+  const stats=workshopPractice(getProfile(),s.range,s.mode);
+  stats.solved??=stats.correct;
+  stats.recent.push(success);
+  stats.recent=stats.recent.slice(-20);
+  if(success)stats.correct++;
 }
 function renderPlaceValue(){
-  renderMinusAnswer();
+  renderWorkshopAnswer();
   const s=placeValueState;elements.placeValueHouses.replaceChildren();
   elements.placeValueHouses.style.gridTemplateColumns=`repeat(${s.houseRange[1]-s.houseRange[0]+1},1fr)`;
   for(let index=s.houseRange[0];index<=s.houseRange[1];index+=1){
@@ -634,20 +720,24 @@ function renderPlaceValue(){
         field.append(tokenEl);
       });
     }else{
-      const blocks=Math.max(1,Math.ceil(count/10));
+      const slots=isArithmeticWorkshop(s.mode)?getWorkshopSlots(index):null;
+      const blocks=Math.max(1,slots?slots.length/10:Math.ceil(count/10));
       for(let block=0;block<blocks;block+=1){
-        const blockCount=Math.max(0,Math.min(10,count-block*10));
-        const bottomCount=Math.max(0,Math.min(5,blockCount));
-        const topCount=Math.max(0,Math.min(5,blockCount-5));
+        const offset=block*10;
+        const blockCount=Math.max(0,Math.min(10,count-offset));
         const tenEl=document.createElement('div');tenEl.className='place-ten';
-        tenEl.append(makePlaceFive(index,topCount),makePlaceFive(index,bottomCount));
+        const topCount=Math.max(0,blockCount-5);
+        const bottomCount=Math.min(5,blockCount);
+        tenEl.append(makePlaceFive(index,topCount,offset,slots),makePlaceFive(index,bottomCount,offset+5,slots));
         field.append(tenEl);
       }
       field.querySelectorAll('.place-slot.filled').forEach((token,ordinal)=>{
-        token.classList.toggle('selected-token',s.selectedPlace===index&&s.selectedTokens.includes(ordinal));
-        token.setAttribute('aria-pressed',String(s.selectedPlace===index&&s.selectedTokens.includes(ordinal)));
-        token.setAttribute('aria-label',`${PLACE_NAMES[index]}-Punkt ${ordinal+1}: ${s.mode==='trade'?'zum Bündeln auswählen':'wegnehmen oder zum Aufteilen ziehen'}`);
-        enablePlaceExchangeDrag(token,index,ordinal);
+        const position=slots?Number(token.dataset.slot):ordinal;
+        const selected=s.selectedPlace===index&&s.selectedTokens.includes(position);
+        token.classList.toggle('selected-token',selected);
+        token.setAttribute('aria-pressed',String(selected));
+        token.setAttribute('aria-label',`${PLACE_NAMES[index]}-Punkt ${ordinal+1}: ${s.mode==='minus'?'wegnehmen oder zum Aufteilen ziehen':'zum Bündeln auswählen'}`);
+        enablePlaceExchangeDrag(token,index,position);
       });
       const destination=document.createElement('button');destination.type='button';destination.className='place-house-destination';destination.textContent=`${PLACE_NAMES[index]}-Haus`;
       destination.addEventListener('click',()=>{if(s.selectedPlace!==null)exchangePlaceSelection(s.selectedPlace,s.selectedTokens.length,index);else{elements.placeValueFeedback.textContent='Wähle zuerst die Punkte aus, die du tauschen möchtest.';elements.placeValueFeedback.className='feedback'}});
@@ -662,7 +752,7 @@ function renderPlaceValue(){
     const hint=document.createElement('p');hint.className='place-selection-hint';hint.setAttribute('role','status');
     hint.textContent=s.selectedTokens.length?`${s.selectedTokens.length} ${PLACE_NAMES[s.selectedPlace]} ausgewählt · Ziehe sie in ein Nachbarhaus oder tippe dessen Überschrift an.`:s.mode==='minus'?'Punkt antippen: wegnehmen. Punkt ins kleinere Nachbarhaus ziehen: aufteilen.':'Wähle zehn gleiche Punkte und ziehe sie ins größere Nachbarhaus.';
     elements.placeValueActions.append(hint);
-    const help=document.createElement('details');help.className='place-exchange-help';help.innerHTML=s.mode==='trade'?'<summary>So bündelst du</summary><p>Tippe zehn gleiche Punkte an. Ziehe die Auswahl ins größere Nachbarhaus oder tippe auf dessen Hausüberschrift. Schau danach alle Häuser noch einmal an: Vielleicht sind dort jetzt wieder zehn Punkte. Der Gesamtwert bleibt gleich.</p>':'<summary>So teilst du auf</summary><p>Ziehe einen großen Punkt ins kleinere Nachbarhaus. Er wird dort zu zehn kleineren Punkten. Tippe die Punkte an, die du wegnehmen möchtest.</p>';elements.placeValueActions.append(help);
+    const help=document.createElement('details');help.className='place-exchange-help';help.innerHTML=s.mode!=='minus'?'<summary>So bündelst du</summary><p>Tippe zehn gleiche Punkte an. Ziehe die Auswahl ins größere Nachbarhaus oder tippe auf dessen Hausüberschrift. Schau danach alle Häuser noch einmal an: Vielleicht sind dort jetzt wieder zehn Punkte. Der Gesamtwert bleibt gleich.</p>':'<summary>So teilst du auf</summary><p>Ziehe einen großen Punkt ins kleinere Nachbarhaus. Er wird dort zu zehn kleineren Punkten. Tippe die Punkte an, die du wegnehmen möchtest.</p>';elements.placeValueActions.append(help);
   }
   const current=placeValueNumber(s.counts);
   elements.placeValueReading.innerHTML=`Deine Darstellung: <strong>${formatNumber(current)}</strong><small>${s.counts.map((count,index)=>`${count} ${PLACE_SHORT[index]}`).join(' · ')}</small>`;
@@ -670,9 +760,35 @@ function renderPlaceValue(){
 }
 function renderPlaceValueTray(){
   elements.placeValueTray.replaceChildren();
-  elements.placeValueTray.classList.toggle('hidden',placeValueState.mode!=='build');
-  if(placeValueState.mode!=='build')return;
   const s=placeValueState;
+  const adding=s.mode==='plus'&&s.comparing&&!s.locked;
+  elements.placeValueTray.classList.toggle('hidden',s.mode!=='build'&&!adding);
+  if(adding){
+    const title=document.createElement('p');
+    title.textContent=`Noch dazulegen: ${formatNumber(placeValueNumber(s.remainingAddends))}`;
+    elements.placeValueTray.append(title);
+    for(let index=0;index<4;index++){
+      if(!s.initialAddends[index])continue;
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='secondary-button place-plus-add';
+      button.dataset.placeAdd=index;
+      button.textContent=`+1 ${PLACE_NAMES[index]} (${s.remainingAddends[index]} übrig)`;
+      button.disabled=!s.remainingAddends[index];
+      button.addEventListener('click',()=>{
+        if(s.locked||!s.remainingAddends[index])return;
+        addWorkshopSlot(getWorkshopSlots(index));
+        s.counts[index]++;
+        s.remainingAddends[index]--;
+        renderPlaceValue();
+        const next=elements.placeValueTray.querySelector(`[data-place-add="${index}"]:enabled`);
+        (next||elements.placeValueTray.querySelector('button:enabled')||elements.placeValueCheck).focus();
+      });
+      elements.placeValueTray.append(button);
+    }
+    return;
+  }
+  if(s.mode!=='build')return;
   PLACE_SHORT.forEach((short,index)=>{
     if(index<s.houseRange[0]||index>s.houseRange[1])return;
     const row=document.createElement('div');row.className='place-tray-row';
@@ -718,16 +834,35 @@ function enablePlaceTokenDrag(token,index){
 
 function selectPlaceToken(index,ordinal){
   const s=placeValueState;if(s.locked)return;
-  if(s.mode==='minus'){removePlaceCount(index);return}
+  if(s.mode==='minus'){removePlaceCount(index,ordinal);return}
   if(s.selectedPlace!==index){s.selectedPlace=index;s.selectedTokens=[]}
   const at=s.selectedTokens.indexOf(ordinal);if(at<0)s.selectedTokens.push(ordinal);else s.selectedTokens.splice(at,1);
   renderPlaceValue();
 }
-function exchangePlaceSelection(from,amount,to){
+function exchangePlaceSelection(from,amount,to,position){
   const s=placeValueState;if(s.locked||!amount||s.counts[from]<amount)return false;
-  if(to===from+1&&amount===1&&s.mode!=='trade'){s.counts[from]--;s.counts[to]+=10}
-  else if(to===from-1&&amount===10){s.counts[from]-=10;s.counts[to]++}
-  else{elements.placeValueFeedback.textContent=s.mode==='trade'?'Wähle genau zehn gleiche Punkte und bringe sie ins größere Nachbarhaus. Bereits gebündelte Punkte bleiben dort.':'Zum Aufteilen gehört ein Punkt ins nächstkleinere Haus. Zum Bündeln gehören genau zehn gleiche Punkte ins nächstgrößere Haus.';elements.placeValueFeedback.className='feedback wrong';return false}
+  const splitting=to===from+1&&amount===1&&s.mode!=='trade'&&s.mode!=='plus';
+  const bundling=to===from-1&&amount===10;
+  if(!splitting&&!bundling){
+    elements.placeValueFeedback.textContent=s.mode!=='minus'?'Wähle genau zehn gleiche Punkte und bringe sie ins größere Nachbarhaus. Bereits gebündelte Punkte bleiben dort.':'Zum Aufteilen gehört ein Punkt ins nächstkleinere Haus. Zum Bündeln gehören genau zehn gleiche Punkte ins nächstgrößere Haus.';elements.placeValueFeedback.className='feedback wrong';return false;
+  }
+  const added=splitting?10:1;
+  if(isArithmeticWorkshop(s.mode)){
+    const source=getWorkshopSlots(from);
+    const destination=getWorkshopSlots(to);
+    if(splitting){
+      const spot=position??source.indexOf(true);
+      if(!source[spot])return false;
+      source[spot]=false;
+      destination.push(...Array(10).fill(true));
+    }else{
+      const selected=s.mode==='plus'?s.selectedTokens:source.map((filled,index)=>filled?index:-1).filter(index=>index>=0).slice(0,10);
+      if(selected.length!==10||selected.some(index=>!source[index]))return false;
+      selected.forEach(index=>{source[index]=false});
+      addWorkshopSlot(destination);
+    }
+  }
+  s.counts[from]-=amount;s.counts[to]+=added;
   s.selectedTokens=[];s.selectedPlace=null;
   elements.placeValueFeedback.textContent=to>from?`1 ${PLACE_SHORT[from]} = 10 ${PLACE_SHORT[to]} · Der Wert bleibt gleich.`:`10 ${PLACE_SHORT[from]} = 1 ${PLACE_SHORT[to]} · Der Wert bleibt gleich.`;
   elements.placeValueFeedback.className='feedback correct';renderPlaceValue();return true;
@@ -749,32 +884,77 @@ function enablePlaceExchangeDrag(token,index,ordinal){
     if(!origin)return;
     const dragged=moved,target=document.elementFromPoint(event.clientX,event.clientY)?.closest('.place-house');
     clear();
-    if(dragged){if(target){const s=placeValueState,amount=s.selectedPlace===index&&s.selectedTokens.includes(ordinal)?s.selectedTokens.length:1;exchangePlaceSelection(index,amount,Number(target.dataset.placeIndex))}}
+    if(dragged){if(target){const s=placeValueState,amount=s.selectedPlace===index&&s.selectedTokens.includes(ordinal)?s.selectedTokens.length:1;exchangePlaceSelection(index,amount,Number(target.dataset.placeIndex),ordinal)}}
     else selectPlaceToken(index,ordinal);
   });
   token.addEventListener('pointercancel',clear);token.addEventListener('lostpointercapture',clear);
   token.addEventListener('click',event=>{if(event.detail===0)selectPlaceToken(index,ordinal)});
-  token.addEventListener('keydown',event=>{if(event.key==='ArrowRight'&&index<3){event.preventDefault();exchangePlaceSelection(index,1,index+1)}});
+  token.addEventListener('keydown',event=>{if(event.key==='ArrowRight'&&index<3){event.preventDefault();exchangePlaceSelection(index,1,index+1,ordinal)}});
 }
 function tradePlace(from){return exchangePlaceSelection(from,10,from-1)}
 function untradePlace(from){return exchangePlaceSelection(from,1,from+1)}
 function checkPlaceValue(){
-  const s=placeValueState;if(s.locked)return;
-  const rightValue=s.mode==='minus'&&s.faded? s.answer!==''&&Number(s.answer)===s.target:placeValueNumber(s.counts)===s.target;const normalized=s.counts.every(count=>count<10);
-  const correctRepresentation=s.mode==='trade'?s.counts.every((count,index)=>count===s.goalCounts[index]):s.mode==='minus'?(s.faded||normalized):true;
+  const s=placeValueState;
+  if(s.locked){
+    if(isArithmeticWorkshop(s.mode))nextPlaceValueQuestion();
+    return;
+  }
+  if(isArithmeticWorkshop(s.mode)&&!s.comparing){
+    if(!s.answer){
+      elements.placeValueFeedback.textContent='Gib zuerst dein Ergebnis ein.';
+      elements.placeValueFeedback.className='feedback wrong';
+      return;
+    }
+    s.comparing=true;
+    recordWorkshopAnswer(Number(s.answer)===s.target);
+    saveProfiles();
+    elements.placeValueInstruction.textContent=s.mode==='plus'?'Lege die Punkte des zweiten Summanden dazu. Bündle, sobald zehn gleiche Punkte zusammenkommen.':'Nimm die passenden Punkte weg und vergleiche, was übrig bleibt, mit deinem Ergebnis.';
+    elements.placeValueFeedback.textContent='';
+    renderPlaceValue();
+    return;
+  }
+  if(s.mode==='plus'&&s.remainingAddends.some(Boolean)){
+    elements.placeValueFeedback.textContent='Lege zuerst alle Punkte des zweiten Summanden dazu.';
+    elements.placeValueFeedback.className='feedback wrong';
+    return;
+  }
+  const rightValue=placeValueNumber(s.counts)===s.target;
+  const correctRepresentation=s.mode==='trade'?s.counts.every((count,index)=>count===s.goalCounts[index]):!isArithmeticWorkshop(s.mode)||s.counts.every(count=>count<10);
   if(!rightValue||!correctRepresentation){
-    if(s.mode==='minus'&&!s.failed){recordPlaceMinus(false);s.failed=true;saveProfiles()}
-    elements.placeValueFeedback.textContent=!rightValue?(s.mode==='minus'?'Noch nicht. Vergleiche, wie viel du schon weggenommen hast, mit der Aufgabe.':'Der Wert stimmt noch nicht. Achte darauf, in welchem Haus ein Punkt liegt.'):'Der Wert stimmt, aber du kannst noch zehn gleiche Punkte gegen einen größeren tauschen.';
+    elements.placeValueFeedback.textContent=!rightValue?(s.mode==='minus'?'Vergleiche, wie viel du schon weggenommen hast, mit der Aufgabe.':'Der Wert stimmt noch nicht. Achte darauf, in welchem Haus ein Punkt liegt.'):'Der Wert stimmt, aber du kannst noch zehn gleiche Punkte gegen einen größeren tauschen.';
     elements.placeValueFeedback.className='feedback wrong';return;
   }
-  if(s.mode==='minus'&&!s.failed)recordPlaceMinus(!s.helped);
-  s.locked=true;s.score+=1;s.question+=1;elements.placeValueScore.textContent=s.score;
-  elements.placeValueFeedback.textContent=s.mode==='minus'?`Richtig: ${formatNumber(s.startValue)} − ${formatNumber(s.subtrahend)} = ${formatNumber(s.target)}! ✨`:'Richtig gebaut – jede Stelle hat ihren Wert! ✨';
-  elements.placeValueFeedback.className='feedback correct';
-  const profile=getProfile();if(profile&&!teacherPreview){addAreaStars(profile,'stellenwert',1);incrementActivity('placeValue');saveProfiles();renderProfileHeader()}
-  window.setTimeout(nextPlaceValueQuestion,850);
+  completePlaceValue();
 }
-function resetPlaceValue(){const s=placeValueState;s.answer='';s.counts=[...s.initial];s.selectedPlace=null;s.selectedTokens=[];if(s.mode==='build')s.positions=[[],[],[],[]];elements.placeValueFeedback.textContent='Noch einmal von vorne.';elements.placeValueFeedback.className='feedback';renderPlaceValue()}
+function completePlaceValue(){
+  const s=placeValueState;
+  s.locked=true;s.score+=1;s.question+=1;elements.placeValueScore.textContent=s.score;
+  if(isArithmeticWorkshop(s.mode)){
+    const comparison=Number(s.answer)===s.target?'Dein erstes Ergebnis stimmt!':`Dein erstes Ergebnis war ${formatNumber(Number(s.answer))}.`;
+    elements.placeValueFeedback.textContent=`${formatNumber(s.startValue)} ${s.mode==='plus'?'+':'−'} ${formatNumber(s.secondNumber)} = ${formatNumber(s.target)}. ${comparison}`;
+    renderWorkshopAnswer();
+  }else elements.placeValueFeedback.textContent='Richtig gebaut – jede Stelle hat ihren Wert! ✨';
+  elements.placeValueFeedback.className='feedback correct';
+  const profile=getProfile();
+  if(profile&&!teacherPreview){
+    if(isArithmeticWorkshop(s.mode)){
+      const stats=workshopPractice(profile,s.range,s.mode);
+      stats.solved=(stats.solved??stats.correct)+1;
+    }
+    addAreaStars(profile,'stellenwert',1);incrementActivity('placeValue');saveProfiles();renderProfileHeader();
+  }
+  if(!isArithmeticWorkshop(s.mode))window.setTimeout(nextPlaceValueQuestion,850);
+}
+function resetPlaceValue(){
+  const s=placeValueState;
+  if(s.locked)return;
+  if(!s.comparing)s.answer='';
+  s.counts=[...s.initial];s.workshopSlots=[];s.selectedPlace=null;s.selectedTokens=[];
+  if(s.mode==='build')s.positions=[[],[],[],[]];
+  if(s.mode==='plus')s.remainingAddends=[...s.initialAddends];
+  elements.placeValueFeedback.textContent='Noch einmal von vorne.';
+  elements.placeValueFeedback.className='feedback';renderPlaceValue();
+}
 function finishPlaceValueGame(){elements.placeValueFinalScore.textContent=placeValueState.score;elements.placeValueFinishText.textContent=`${placeValueState.score} von 6 Stellenwert-Aufgaben geschafft.`;showScreen('placeValueFinish');maybeShowLevelUp()}
 function startFamilyGame(mode='exact'){familyState={mode,question:0,score:0,selected:[],choices:[],locked:false};elements.familyPairs.textContent='0/6';elements.familyKind.textContent=mode==='exact'?'Mal ↔ Geteilt ohne Rest':'Geteilt mit Rest';showScreen('family');nextFamilyQuestion()}
 function nextFamilyQuestion(){const s=familyState;if(s.question>=6)return finishFamilyGame();s.selected=[];s.locked=false;elements.familyPairs.textContent=`${s.score}/6`;elements.familyFeedback.textContent='';elements.familyFeedback.className='feedback';if(s.mode==='exact'){const a=randomInt(2,10),b=randomInt(2,10),result=a*b;s.source=`${Array(a).fill(b).join(' + ')} = ${result}`;elements.familyPrompt.textContent='Wähle Mal-Aufgabe und Geteilt-Aufgabe, die diesen Weg beschreiben.';s.choices=shuffled([{text:`${a} × ${b} = ${result}`,correct:true,label:'Mal-Aufgabe'},{text:`${result} ÷ ${a} = ${b}`,correct:true,label:'Geteilt-Aufgabe'},{text:`${a} × ${Math.max(1,b-1)} = ${a*Math.max(1,b-1)}`,correct:false,label:'Mal-Aufgabe'},{text:`${result} ÷ ${b} = ${a+1}`,correct:false,label:'Geteilt-Aufgabe'}])}else{const divisor=randomInt(2,9),quotient=randomInt(2,9),remainder=randomInt(1,divisor-1),total=divisor*quotient+remainder;s.source=`${total} Murmeln werden auf ${divisor} Kinder verteilt. Es bleiben ${remainder} Murmel(n) übrig.`;elements.familyPrompt.textContent='Wähle die Geteilt-Aufgabe und den Malweg mit Rest.';s.choices=shuffled([{text:`${total} ÷ ${divisor} = ${quotient} Rest ${remainder}`,correct:true,label:'Geteilt-Aufgabe'},{text:`${quotient} × ${divisor} + ${remainder} = ${total}`,correct:true,label:'Malweg mit Rest'},{text:`${total} ÷ ${divisor} = ${quotient+1}`,correct:false,label:'Geteilt-Aufgabe'},{text:`${quotient} × ${divisor} = ${total}`,correct:false,label:'Malweg'}])}renderFamilyChoices()}
@@ -2507,8 +2687,11 @@ elements.catchArena.addEventListener('pointermove', (event) => {
   const bounds = elements.catchArena.getBoundingClientRect(); moveBasket(event.clientX - bounds.left - 38);
 });
 elements.addProfileButton.addEventListener('click', openNewProfile);
-document.getElementById('placeMinusHelp').addEventListener('click',()=>{placeValueState.helped=true;renderPlaceValue()});
-for(const key of ['1','2','3','4','5','6','7','8','9','0','⌫']){const button=document.createElement('button');button.type='button';button.textContent=key;button.addEventListener('click',()=>minusAnswerInput(key));document.getElementById('minusAnswerKeys').append(button)}
+document.getElementById('placeMinusContinue').addEventListener('click',()=>{
+  const s=placeValueState;
+  if(s.mode==='minus'&&s.comparing&&s.allowMentalFinish&&!s.locked&&Number(s.answer)===s.target)completePlaceValue();
+});
+for(const key of ['1','2','3','4','5','6','7','8','9','0','⌫']){const button=document.createElement('button');button.type='button';button.textContent=key;button.addEventListener('click',()=>workshopAnswerInput(key));document.getElementById('minusAnswerKeys').append(button)}
 document.getElementById('resetCloudPassword').addEventListener('click',resetCloudPassword);
 elements.openCloudProfileButton.addEventListener('click', openCloudProfile);elements.closeCloudProfiles.addEventListener('click',()=>elements.cloudProfileModal.classList.add('hidden'));elements.cloudProfileSearch.addEventListener('input',()=>{window.clearTimeout(cloudSearchTimer);cloudSearchTimer=window.setTimeout(searchCloudProfiles,250)});elements.loadCloudProfile.addEventListener('click',loadSelectedCloudProfile);elements.cloudProfilePin.addEventListener('keydown',event=>{if(event.key==='Enter')loadSelectedCloudProfile()});elements.cloudProfileModal.addEventListener('click',event=>{if(event.target===elements.cloudProfileModal)elements.cloudProfileModal.classList.add('hidden')});
 elements.teacherAreaButton.addEventListener('click',()=>{const code=window.prompt('Lehrpersonen-Code:');if(code==='2468')openTeacherArea();else if(code!==null)window.alert('Der Code ist nicht richtig.')});elements.teacherBack.addEventListener('click',()=>showScreen('profiles'));elements.teacherProfileSelect.addEventListener('change',renderTeacherDashboard);elements.saveAssignment.addEventListener('click',saveTeacherAssignment);elements.removeAssignment.addEventListener('click',removeTeacherAssignment);
@@ -2607,8 +2790,8 @@ document.addEventListener('keydown', (event) => {
     if(/^[0-9]$/.test(event.key))addDivisionDigit(event.key);if(event.key==='Backspace')removeDivisionDigit();if(event.key==='Enter')checkDivisionAnswer();
   } else if (!screens.concept.classList.contains('hidden')) {
     if(/^[0-9]$/.test(event.key))addConceptDigit(event.key);if(event.key==='Backspace')removeConceptDigit();if(event.key==='Enter')checkConceptAnswer();
-  } else if (!screens.placeValue.classList.contains('hidden')&&placeValueState.mode==='minus'&&placeValueState.faded) {
-    if(/^[0-9]$/.test(event.key))minusAnswerInput(event.key);if(event.key==='Backspace')minusAnswerInput('⌫');if(event.key==='Enter')checkPlaceValue();
+  } else if (!screens.placeValue.classList.contains('hidden')&&isArithmeticWorkshop(placeValueState.mode)) {
+    if(/^[0-9]$/.test(event.key))workshopAnswerInput(event.key);if(event.key==='Backspace')workshopAnswerInput('⌫');if(event.key==='Enter'&&!event.target.closest?.('button'))checkPlaceValue();
   } else if (!screens.race.classList.contains('hidden')) {
     if(/^[0-9]$/.test(event.key))addRaceDigit(event.key);if(event.key==='Backspace')removeRaceDigit();if(event.key==='Enter')checkRaceAnswer();
   } else if (!screens.neighbor.classList.contains('hidden')) {

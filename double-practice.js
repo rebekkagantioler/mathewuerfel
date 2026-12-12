@@ -1,53 +1,27 @@
 (() => {
   const ui = Object.fromEntries([
-    'Back','Mode','Task','Instruction','Pool','PoolDots','Remaining','LeftDots','RightDots',
-    'Left','Right','Undo','Form','Question','Answer','Check','Feedback','Next','Chain'
+    'Back','Mode','Task','Dice','Form','Question','Answer','Check','Feedback','Next','Chain'
   ].map(key => [key, document.getElementById(`doublePractice${key}`)]));
   let exercise;
 
   function newExercise() {
     const profile = getProfile();
     if (!profile) return;
-    const previous = exercise?.profileId === profile.id ? exercise : null;
-    const halve = ui.Mode.value === 'half' || (ui.Mode.value === 'mixed' && previous?.halve === false);
-    const previousBase = previous?.base;
-    let base = randomInt(2, previousBase ? 9 : 10);
-    if (previousBase && base >= previousBase) base++;
-    exercise = {profileId:profile.id, halve, base, left:halve ? 0 : base, right:0, moves:[], solved:false};
+    const mode = ui.Mode.value;
+    const previous = exercise?.profileId === profile.id && exercise.mode === mode ? exercise : null;
+    const halve = mode === 'half' || (mode === 'mixed' && previous?.halve === false);
+    let base = 2;
+    if (previous && mode === 'mixed' && halve) base = previous.base;
+    else if (previous && previous.base < 10) base = previous.base + 1;
+    const dice = mountDoubleDice(ui.Dice, {half:halve, base});
+    exercise = {profileId:profile.id, mode, halve, base, dice, solved:false};
     ui.Task.textContent = halve ? `Halbiere ${base * 2}.` : `Verdopple ${base}.`;
-    ui.Instruction.textContent = halve
-      ? 'Verteile alle Punkte aus dem Vorrat gerecht auf beide Schalen.'
-      : 'Lege in Schale 2 genauso viele Punkte wie in Schale 1.';
-    ui.Question.textContent = halve ? 'Wie viele Punkte sind in jeder Schale?' : 'Wie viele Punkte sind es zusammen?';
-    ui.Left.classList.toggle('hidden', !halve);
-    ui.Right.textContent = halve ? 'Punkt in Schale 2 legen' : 'Einen Punkt dazulegen';
-    ui.Pool.classList.toggle('hidden', !halve);
+    ui.Question.textContent = halve ? 'Wie viele Punkte sind eingekreist?' : 'Wie viele Punkte sind es zusammen?';
     ui.Answer.value = '';
     ui.Answer.disabled = false;
     ui.Check.disabled = false;
     ui.Next.classList.add('hidden');
     feedback('');
-    render();
-  }
-
-  function drawDots(container, count) {
-    container.replaceChildren(...Array.from({length:count}, () => document.createElement('span')));
-    container.setAttribute('role', 'img');
-    container.setAttribute('aria-label', `${count} ${count === 1 ? 'Punkt' : 'Punkte'}`);
-  }
-
-  function render() {
-    const {halve, base, left, right, moves, solved} = exercise;
-    const remaining = base * 2 - left - right;
-    drawDots(ui.LeftDots, left);
-    drawDots(ui.RightDots, right);
-    if (halve) {
-      drawDots(ui.PoolDots, remaining);
-      ui.Remaining.textContent = `${remaining} im Vorrat`;
-    }
-    ui.Left.disabled = solved || remaining === 0;
-    ui.Right.disabled = solved || remaining === 0;
-    ui.Undo.disabled = solved || moves.length === 0;
   }
 
   function feedback(message, result = '') {
@@ -55,39 +29,30 @@
     ui.Feedback.className = `feedback ${result}`;
   }
 
-  function placeDot(side) {
-    if (exercise.solved || exercise.left + exercise.right >= exercise.base * 2) return;
-    exercise[side]++;
-    exercise.moves.push(side);
-    feedback('');
-    render();
-  }
-
   function checkAnswer(event) {
     event.preventDefault();
     if (!exercise || exercise.solved) return;
-    const {halve, base, left, right} = exercise;
-    if (halve && left + right !== base * 2) {
-      feedback('Verteile zuerst alle Punkte aus dem Vorrat.', 'wrong');
-      return;
-    }
-    if (left !== right) {
-      feedback('Vergleiche die Schalen. In beiden sollen gleich viele Punkte sein.', 'wrong');
+    const {halve, base, dice} = exercise;
+    if (!dice.isReady()) {
+      feedback(halve ? 'Kreise zuerst eine Gruppe ein.' : 'Wähle zuerst das passende zweite Würfelbild.', 'wrong');
       return;
     }
     const answer = ui.Answer.value.trim();
     const total = base * 2;
     if (!/^\d+$/.test(answer) || Number(answer) !== (halve ? base : total)) {
-      feedback(halve ? 'Zähle die Punkte in einer Schale.' : 'Zähle die Punkte aus beiden Schalen zusammen.', 'wrong');
+      feedback(halve ? 'Schau auf die Punkte im eingekreisten Würfelbild.' : 'Zähle die Punkte aus beiden Schalen zusammen.', 'wrong');
       return;
     }
     exercise.solved = true;
     ui.Answer.disabled = true;
     ui.Check.disabled = true;
     ui.Next.classList.remove('hidden');
-    feedback(halve ? `${total} : 2 = ${base}. Rückwärts: ${base} + ${base} = ${total}.`
-      : `${base} + ${base} = ${base} × 2 = ${total}. Rückwärts: ${total} : 2 = ${base}.`, 'correct');
-    render();
+    const equation = halve ? `${total} : 2 = ${base}. Rückwärts: ${base} + ${base} = ${total}.`
+      : `${base} + ${base} = ${base} × 2 = ${total}. Rückwärts: ${total} : 2 = ${base}.`;
+    const pattern = !halve && exercise.mode === 'mixed' && base >= 3
+      ? ` Von ${base - 1} auf ${base} kommt in jedes Bild ein Punkt dazu. Das Doppelte wächst von ${total - 2} auf ${total}.` : '';
+    feedback(equation + pattern, 'correct');
+    dice.lock();
     ui.Next.focus();
 
     const profile = getProfile();
@@ -106,14 +71,6 @@
   });
   ui.Back.addEventListener('click', () => showScreen('games'));
   ui.Mode.addEventListener('change', newExercise);
-  ui.Left.addEventListener('click', () => placeDot('left'));
-  ui.Right.addEventListener('click', () => placeDot('right'));
-  ui.Undo.addEventListener('click', () => {
-    if (exercise.solved || !exercise.moves.length) return;
-    exercise[exercise.moves.pop()]--;
-    feedback('');
-    render();
-  });
   ui.Form.addEventListener('submit', checkAnswer);
   ui.Next.addEventListener('click', () => {
     newExercise();

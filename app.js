@@ -75,6 +75,7 @@ const OP_TO_AREA={'+':'plus','-':'minus','*':'mal','/':'geteilt'};
 
 const screens = {
   stories: document.querySelector('#storiesScreen'),
+  cashier: document.querySelector('#cashierScreen'),
   duel: document.querySelector('#duelScreen'),
   profiles: document.querySelector('#profileScreen'),
   activities: document.querySelector('#activityScreen'),
@@ -264,9 +265,15 @@ function minusLearning(profile,range){
   profile.minusPractice ||= {};
   return profile.minusPractice[range] ||= {correct:0,recent:[]};
 }
+function getMinusStage(stats){
+  if(stats.correct<10)return 'Einstieg';
+  const recent=stats.recent.slice(-10);
+  if(stats.correct>=20&&recent.filter(Boolean).length>=8)return 'Mit Entbündeln im Wechsel';
+  return 'Mehr Stellen';
+}
 function makeMinusTask(profile,range){
-  const stats=minusLearning(profile,range),recent=stats.recent.slice(-10);
-  const secure=stats.correct>=20&&recent.length>=8&&recent.filter(Boolean).length>=8;
+  const stats=minusLearning(profile,range);
+  const secure=getMinusStage(stats)==='Mit Entbündeln im Wechsel';
   // Keep at least two thirds of tasks free of exchanges, including after mastery.
   const exchange=secure&&Math.random()<.3;
   const powers=range===100?[1,10]:range===1000?[1,10,100]:[1,10,100,1000];
@@ -503,6 +510,8 @@ function startPlaceValueGame(mode){placeValueState={mode,range:Number(document.g
 function nextPlaceValueQuestion(){
   if(placeValueState.question>=6)return finishPlaceValueGame();
   const s=placeValueState;s.locked=false;s.failed=false;s.helped=false;s.answer='';
+  const minusStage=document.getElementById('minusStage');
+  minusStage.classList.toggle('hidden',s.mode!=='minus');
   if(s.mode==='build'){
     s.target=randomInt(12,9999);s.counts=[0,0,0,0];s.initial=[0,0,0,0];s.positions=[[],[],[],[]];
     const digits=[Math.floor(s.target/1000)%10,Math.floor(s.target/100)%10,Math.floor(s.target/10)%10,s.target%10];
@@ -515,7 +524,13 @@ function nextPlaceValueQuestion(){
     elements.placeValueInstruction.textContent='Bündle immer zehn gleiche Punkte zu einem größeren. Am Ende sollen in jedem Haus höchstens neun Punkte liegen.';
     elements.placeValueTask.textContent=`Bündle ${formatNumber(s.target)}.`;
   }else{
-    const task=makeMinusTask(getProfile(),s.range);
+    const profile=getProfile();
+    const stage=getMinusStage(minusLearning(profile,s.range));
+    minusStage.textContent=`Bis ${formatNumber(s.range)} · ${stage}`;
+    let task=makeMinusTask(profile,s.range);
+    for(let retry=0;retry<12&&task.a===s.startValue&&task.b===s.subtrahend;retry++){
+      task=makeMinusTask(profile,s.range);
+    }
     s.startValue=task.a;s.subtrahend=task.b;s.target=task.a-task.b;
     s.counts=PLACE_VALUES.map(unit=>Math.floor(task.a/unit)%10);s.initial=[...s.counts];
     s.faded=getProfile()?.minusPractice?.[s.range]?.tryWithoutHouses===true;

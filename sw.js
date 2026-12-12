@@ -1,7 +1,9 @@
-const CACHE_NAME = 'zahlen-abenteuer-v35';
+const CACHE_NAME = 'zahlen-abenteuer-v36';
 const CORE_ASSETS = [
-  './', './index.html', './app.js', './collection.js', './duel.js', './story-pool.js', './stories.js', './updates.js',
+  './', './index.html', './app.js', './collection.js', './duel.js', './story-pool.js', './stories.js', './cashier.js', './updates.js',
   './assets/accessories/cat-crown.png',
+  './assets/money/1.jpg', './assets/money/2.jpg', './assets/money/5.jpg', './assets/money/10.jpg', './assets/money/20.jpg', './assets/money/50.jpg',
+  './assets/money/100.jpg', './assets/money/200.jpg', './assets/money/500.jpg', './assets/money/1000.jpg', './assets/money/2000.jpg', './assets/money/5000.jpg',
   './assets/figures/cat.png', './assets/figures/rabbit.png', './assets/figures/dog.png', './assets/figures/fox.png', './assets/figures/fairy.png', './assets/figures/mermaid.png',
   './supabase-config.js', './styles.css', './manifest.json',
   './assets/themes/mint-v1.jpg', './assets/themes/sunset-v1.jpg', './assets/themes/ocean-v1.jpg', './assets/themes/forest-v1.jpg', './assets/themes/peach-v1.jpg', './assets/themes/night-v1.jpg', './assets/themes/ice-v1.jpg', './assets/themes/candy-v1.jpg', './assets/themes/aurora-v1.jpg',

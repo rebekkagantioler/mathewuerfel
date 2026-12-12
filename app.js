@@ -75,6 +75,7 @@ const OP_TO_AREA={'+':'plus','-':'minus','*':'mal','/':'geteilt'};
 
 const screens = {
   petRoom: document.querySelector('#petRoomScreen'),
+  petGame: document.querySelector('#petGameScreen'),
   storyMenu: document.querySelector('#storyMenuScreen'),
   stories: document.querySelector('#storiesScreen'),
   tiles: document.querySelector('#tilesScreen'),
@@ -224,7 +225,7 @@ function showScreen(name) {
   if(name==='duel')window.scrollTo(0,0);
   if(name !== 'duel' && typeof duelState !== 'undefined') stopDuel();
   if(typeof renderCloudSyncStatus==='function')window.setTimeout(renderCloudSyncStatus,0);
-  document.getElementById('companionSpot').classList.toggle('hidden',['profiles','teacher','duel','petRoom'].includes(name));
+  document.getElementById('companionSpot').classList.toggle('hidden',['profiles','teacher','duel','petRoom','petGame'].includes(name));
   Object.entries(screens).forEach(([key, screen]) => screen.classList.toggle('hidden', key !== name));
   if(name==='profiles')window.setTimeout(()=>window.applyPendingAppUpdate?.(),0);
 }

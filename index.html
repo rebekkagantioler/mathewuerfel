@@ -76,14 +76,17 @@
             <nav class="pet-room-navigation" aria-label="Zimmer">
               <button id="petRoomShowBedroom" class="secondary-button" type="button" aria-pressed="true">Schlafzimmer</button>
               <button id="petRoomShowDining" class="secondary-button" type="button" aria-pressed="false">Esszimmer</button>
+              <button id="petRoomShowBath" class="secondary-button" type="button" aria-pressed="false">Badezimmer</button>
             </nav>
             <div class="pet-bedroom" id="petRoomBedroom">
               <span class="pet-bedroom-blanket" aria-hidden="true"></span>
               <div id="petRoomRug" class="pet-bedroom-rug hidden" aria-hidden="true"></div>
               <div id="petRoomLamp" class="pet-bedroom-lamp hidden" aria-hidden="true"></div>
               <div id="petRoomAnimal" class="pet-bedroom-animal" aria-hidden="true">
-                <span class="pet-bedroom-sprite"></span><span id="petRoomReaction" class="pet-bedroom-reaction"></span>
+                <span class="pet-bedroom-sprite"></span><span id="petRoomDirt" class="pet-dirt"></span><span id="petRoomReaction" class="pet-bedroom-reaction"></span>
               </div>
+              <span id="petRoomBowlTarget" class="pet-bowl-target" aria-hidden="true"></span>
+              <button id="petRoomSponge" class="pet-sponge hidden" type="button" aria-label="Mit dem Schwamm rubbeln"><span class="pet-sponge-art" aria-hidden="true"></span></button>
               <span id="petRoomBowlFood" class="pet-bowl-food pet-food-art" aria-hidden="true"></span>
               <p id="petRoomMood"></p>
             </div>
@@ -93,7 +96,6 @@
               <label>Sauber <progress id="petRoomCleanliness" max="100"></progress></label>
             </div>
             <div id="petRoomBedroomActions" class="pet-room-care-actions">
-              <button id="petRoomWash" class="secondary-button" type="button">Waschen</button>
               <button id="petRoomSleep" class="secondary-button" type="button">Schlafen legen</button>
             </div>
             <section id="petRoomPantry" class="pet-pantry hidden" aria-labelledby="petPantryTitle">
@@ -102,6 +104,7 @@
               <div id="petRoomFoodList" class="pet-food-list" role="group" aria-labelledby="petPantryTitle"></div>
               <button id="petRoomFeed" class="check-button" type="button" disabled>Füttern</button>
             </section>
+            <p id="petRoomBathHint" class="pet-bath-hint hidden">Zieh den Schwamm über das Fell. Du kannst den Schwamm auch antippen.</p>
             <p id="petRoomCareFeedback" class="feedback" role="status"></p>
           </section>
 
@@ -110,15 +113,7 @@
               <h2>Mathe-Runde</h2>
               <p>Vier gemischte Aufgaben. Für jede richtige Antwort gibt es 3 Münzen.</p>
               <button id="petRoomPlay" class="check-button" type="button">Spielen</button>
-              <form id="petRoomForm" class="hidden" novalidate>
-                <p id="petRoomRoundProgress"></p>
-                <label id="petRoomQuestion" for="petRoomAnswer"></label>
-                <div class="cashier-price">
-                  <input id="petRoomAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="3">
-                  <button class="check-button" type="submit">Prüfen</button>
-                </div>
-              </form>
-              <p id="petRoomGameFeedback" class="feedback" role="status"></p>
+              <p id="petRoomPlayNote" class="hidden">Dein Tier muss erst schlafen, bevor es wieder spielen kann.</p>
             </section>
             <section class="story-panel pet-room-shop">
               <h2>Tierladen</h2>
@@ -129,6 +124,27 @@
             </section>
           </div>
         </div>
+      </section>
+
+      <section id="petGameScreen" class="screen pet-game-screen hidden">
+        <header class="pet-room-header">
+          <button id="petRoomGameBack" class="icon-button" type="button" aria-label="Zurück zu meinem Haustier">←</button>
+          <div class="game-title"><small>Mein Haustier</small><strong>Mathe-Runde</strong></div>
+          <div class="pet-room-wallet"><span aria-hidden="true">●</span> <output id="petRoomGameCoins"></output> Münzen</div>
+        </header>
+        <section class="story-panel pet-game-panel">
+          <form id="petRoomForm" class="hidden" novalidate>
+            <p id="petRoomRoundProgress" class="pet-game-progress"></p>
+            <p id="petRoomLesson" class="pet-game-lesson hidden"></p>
+            <label id="petRoomQuestion" class="pet-game-question" for="petRoomAnswer" tabindex="-1"></label>
+            <input id="petRoomAnswer" class="pet-game-answer" type="text" inputmode="none" readonly maxlength="3">
+            <div class="math-keypad number-pad" data-number-pad="petRoomAnswer" role="group" aria-label="Zahlentastatur"></div>
+            <button class="check-button pet-game-submit" type="submit">Prüfen</button>
+          </form>
+          <p id="petRoomGameFeedback" class="feedback" role="status"></p>
+          <button id="petRoomReplay" class="check-button hidden" type="button">Noch eine Runde</button>
+          <button id="petRoomFinishBack" class="secondary-button hidden" type="button">Zurück zu meinem Haustier</button>
+        </section>
       </section>
 
       <section id="gamesScreen" class="screen activity-screen hidden"><button id="gamesBack" class="icon-button" type="button">←</button><header class="activity-header"><p id="gamesEyebrow" class="eyebrow">Mathe trainieren</p><h1 id="gamesTitle">Wähle dein Thema</h1><p id="gamesDescription">Jede Übung gehört zu einer Mathe-Welt.</p></header><div class="activity-grid games-grid"><div class="game-group-heading" data-game-category="mal"><strong>✖️ Mal &amp; Geteilt</strong><small>Rechnen, ableiten und verbinden</small></div>
@@ -187,10 +203,11 @@
           <form id="cashierPriceForm" novalidate>
             <label for="cashierPrice">Wie viel kostet der Einkauf zusammen?</label>
             <div class="cashier-price">
-              <input id="cashierPrice" type="text" inputmode="decimal" autocomplete="off" maxlength="8" aria-describedby="cashierFeedback">
+              <input id="cashierPrice" type="text" inputmode="none" readonly autocomplete="off" maxlength="8" aria-describedby="cashierFeedback">
               <span aria-hidden="true">€</span>
               <button id="cashierPriceCheck" class="check-button" type="submit">Betrag prüfen</button>
             </div>
+            <div class="math-keypad number-pad" data-number-pad="cashierPrice" data-decimal role="group" aria-label="Zahlentastatur"></div>
           </form>
           <div id="cashierChange" class="hidden">
             <h3 id="cashierPaymentTitle" tabindex="-1"></h3>
@@ -227,10 +244,11 @@
           <form id="tilesForm" novalidate>
             <label for="tilesAnswer">Wie groß ist die Fläche?</label>
             <div class="cashier-price">
-              <input id="tilesAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="3" aria-describedby="tilesFeedback">
+              <input id="tilesAnswer" type="text" inputmode="none" readonly autocomplete="off" maxlength="3" aria-describedby="tilesFeedback">
               <span>m²</span>
               <button id="tilesCheck" class="check-button" type="submit">Fläche prüfen</button>
             </div>
+            <div class="math-keypad number-pad" data-number-pad="tilesAnswer" role="group" aria-label="Zahlentastatur"></div>
           </form>
           <button id="tilesHint" class="text-button" type="button">Ein Tipp</button>
           <p id="tilesFeedback" class="feedback" role="status"></p>
@@ -545,9 +563,10 @@
           <form id="doublePracticeForm" novalidate>
             <label id="doublePracticeQuestion" for="doublePracticeAnswer"></label>
             <div class="cashier-price">
-              <input id="doublePracticeAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="2" aria-describedby="doublePracticeFeedback">
+              <input id="doublePracticeAnswer" type="text" inputmode="none" readonly autocomplete="off" maxlength="2" aria-describedby="doublePracticeFeedback">
               <button id="doublePracticeCheck" class="check-button" type="submit">Prüfen</button>
             </div>
+            <div class="math-keypad number-pad" data-number-pad="doublePracticeAnswer" role="group" aria-label="Zahlentastatur"></div>
           </form>
           <p id="doublePracticeFeedback" class="feedback" role="status"></p>
           <button id="doublePracticeNext" class="check-button hidden" type="button">Nächste Aufgabe →</button>
@@ -666,6 +685,7 @@
     <script src="app.js"></script>
     <script src="stories.js"></script>
     <script src="exercise-difficulty.js"></script>
+    <script src="number-pad.js"></script>
     <script src="cashier.js"></script>
     <script src="tiles.js"></script>
     <script src="double-practice.js"></script>

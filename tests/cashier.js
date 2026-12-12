@@ -20,7 +20,11 @@ for(const level of [1,2,3]){
  get('Price').value='0';
  get('PriceForm').requestSubmit();
  assert(get('Feedback').classList.contains('wrong'),'Incorrect price accepted');
- get('Price').value=(total/100).toFixed(2).replace('.',',');
+ get('Price').value='';
+ assert(get('Price').readOnly&&get('Price').inputMode==='none','System keyboard available at the till');
+ for(const key of (total/100).toFixed(2).replace('.',',')){
+  document.querySelector(`[data-number-pad="cashierPrice"] [data-key="${key}"]`).click();
+ }
  get('PriceForm').requestSubmit();
  assert(!get('Change').classList.contains('hidden'),'Correct price rejected');
  const paid=[...get('Payment').children].reduce((sum,item)=>sum+cents(item.textContent),0);

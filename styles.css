@@ -869,3 +869,53 @@ button.cashier-piece:disabled { cursor: default; }
 .tiles-cell:disabled { cursor: default; }
 .tiles-floor-part { border: 0; }
 .tiles-split .tiles-floor-part + .tiles-floor-part { background: #675895; border-left: 2px dashed #fff; }
+
+.double-practice-bowls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+
+.double-practice-bowl,
+.double-practice-pool {
+  padding: 10px;
+  border: 1px solid #d6d4e5;
+  border-radius: 14px;
+  background: #f0eef9;
+  color: #372b53;
+}
+
+.double-practice-bowl + .double-practice-bowl {
+  border-color: #b6d6cb;
+  background: #e8f5ee;
+}
+
+.double-practice-pool { background: #fff3da; }
+.double-practice-pool p { margin: 0; }
+
+.double-practice-dots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 9rem;
+  min-height: 2.4rem;
+  margin: 8px 0;
+}
+
+.double-practice-pool .double-practice-dots {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  max-width: 16rem;
+}
+
+.double-practice-dots span {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #6a52a4;
+}
+
+.double-practice-bowl + .double-practice-bowl .double-practice-dots span { background: #257962; }
+.double-practice-pool .double-practice-dots span { background: #9c5e17; }
+.double-practice-bowl .secondary-button { width: 100%; min-height: 44px; padding: 7px; }
+.double-practice-chain { width: 100%; }

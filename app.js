@@ -99,6 +99,7 @@ const screens = {
   race:document.querySelector('#raceScreen'),raceFinish:document.querySelector('#raceFinishScreen'),
   kingTower:document.querySelector('#kingTowerScreen'),kingTowerFinish:document.querySelector('#kingTowerFinishScreen'),
   neighbor:document.querySelector('#neighborScreen'),neighborFinish:document.querySelector('#neighborFinishScreen'),
+  doublePractice:document.querySelector('#doublePracticeScreen'),
   doubleChain:document.querySelector('#doubleChainScreen'),doubleChainFinish:document.querySelector('#doubleChainFinishScreen'),
 };
 
@@ -2487,12 +2488,11 @@ elements.neighborDelete.addEventListener('click', removeNeighborDigit);
 elements.neighborCheck.addEventListener('click', checkNeighbor);
 elements.neighborAgain.addEventListener('click', startNeighborGame);
 elements.neighborChoose.addEventListener('click', () => showScreen('games'));
-elements.gamesDoubleChainCard.addEventListener('click', startDoubleChainGame);
-elements.doubleChainHome.addEventListener('click', () => confirmLeaveGame('games'));
+elements.doubleChainHome.addEventListener('click', () => confirmLeaveGame('doublePractice'));
 elements.doubleChainDelete.addEventListener('click', removeDoubleChainDigit);
 elements.doubleChainCheck.addEventListener('click', checkDoubleChain);
 elements.doubleChainAgain.addEventListener('click', startDoubleChainGame);
-elements.doubleChainChoose.addEventListener('click', () => showScreen('games'));
+elements.doubleChainChoose.addEventListener('click', () => showScreen('doublePractice'));
 elements.divisionBack.addEventListener('click',()=>showScreen('games'));elements.divisionMixed.addEventListener('click',()=>selectMixedPractice('division'));elements.divisionHome.addEventListener('click',()=>confirmLeaveGame('divisionStart'));elements.divisionDelete.addEventListener('click',removeDivisionDigit);elements.divisionCheck.addEventListener('click',checkDivisionAnswer);elements.divisionAgain.addEventListener('click',()=>startDivisionGame(divisionState.mode));elements.divisionChoose.addEventListener('click',()=>showScreen('games'));
 elements.divisionConceptButton.addEventListener('click',advanceDivisionConcept);
 elements.catchArena.addEventListener('pointerdown', (event) => {

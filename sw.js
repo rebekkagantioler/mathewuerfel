@@ -1,6 +1,6 @@
-const CACHE_NAME = 'zahlen-abenteuer-v37';
+const CACHE_NAME = 'zahlen-abenteuer-v38';
 const CORE_ASSETS = [
-  './', './index.html', './app.js', './collection.js', './duel.js', './story-pool.js', './stories.js', './cashier.js', './tiles.js', './updates.js',
+  './', './index.html', './app.js', './collection.js', './duel.js', './story-pool.js', './stories.js', './cashier.js', './tiles.js', './double-practice.js', './updates.js',
   './assets/accessories/cat-crown.png',
   './assets/money/1.jpg', './assets/money/2.jpg', './assets/money/5.jpg', './assets/money/10.jpg', './assets/money/20.jpg', './assets/money/50.jpg',
   './assets/money/100.jpg', './assets/money/200.jpg', './assets/money/500.jpg', './assets/money/1000.jpg', './assets/money/2000.jpg', './assets/money/5000.jpg',

@@ -70,7 +70,7 @@
         <button id="gamesDuelCard" data-game-category="mal" class="activity-card duel-card" type="button"><span class="activity-picture">🏎️</span><span><small>Für zwei Personen</small><strong>Schranken-Rennen</strong><em>Malaufgaben lösen und zuerst ins Ziel fahren</em></span><b>→</b></button>
         <button id="gamesKingTowerCard" data-archived="true" class="hidden activity-card king-tower-hub-card" type="button"><span class="activity-picture">👑</span><span><small>Erst ableiten, dann rechnen</small><strong>Königsaufgaben-Turm</strong><em>Schwere Aufgaben aus leichten bauen</em></span><b>→</b></button>
         <button id="gamesNeighborCard" data-game-category="mal" class="activity-card neighbor-hub-card" type="button"><span class="activity-picture">🁣</span><span><small>Von der Nachbaraufgabe aus</small><strong>Nachbaraufgaben-Domino</strong><em>+1 oder −1 Reihe weiterdenken</em></span><b>→</b></button>
-        <button id="gamesDoubleChainCard" data-game-category="mal" class="activity-card double-chain-hub-card" type="button"><span class="activity-picture">🔗</span><span><small>Verdoppeln &amp; halbieren</small><strong>Verdopplungskette</strong><em>Von 2×, 4× zu 8× weiterdenken</em></span><b>→</b></button>
+        <button id="gamesDoubleChainCard" data-game-category="mal" class="activity-card double-chain-hub-card" type="button"><span class="activity-picture">🔗</span><span><strong>Verdoppeln &amp; Halbieren</strong><em>Punkte legen, gerecht teilen und Zahlenketten lösen</em></span><b>→</b></button>
         <button id="gamesFamilyCard" data-archived="true" class="hidden activity-card family-card" type="button"><span class="activity-picture">🧩</span><span><small>Mal, Geteilt und Rest verstehen</small><strong>Rechenwege verbinden</strong><em>Baue passende Rechenfamilien</em></span><b>→</b></button>
         <button id="gamesCatchCard" data-game-category="mal" class="activity-card catch-card locked" type="button"><span class="activity-picture">🧺</span><span><small id="gamesCatchStatus">ab Mal-Level 2</small><strong>Lösungen auffangen</strong><em>Fange die richtige Antwort</em></span><b id="gamesCatchLock">🔒</b></button>
         <button id="gamesPipeCard" data-game-category="mal" class="activity-card pipe-card locked" type="button"><span class="activity-picture">🚰</span><span><small id="gamesPipeStatus">ab Mal-Level 4</small><strong>Rohr-Rechnen</strong><em>Klick die richtige Lösung – nicht die Bombe!</em></span><b id="gamesPipeLock">🔒</b></button>
@@ -446,8 +446,53 @@
         <button id="neighborAgain" class="check-button large" type="button">Nochmal legen</button><button id="neighborChoose" class="text-button" type="button">Anderes Spiel wählen</button>
       </section>
 
+      <section id="doublePracticeScreen" class="screen stories-screen hidden">
+        <header class="game-header">
+          <button id="doublePracticeBack" class="icon-button" type="button" aria-label="Zurück zur Spielauswahl">←</button>
+          <div class="game-title"><small>Mal &amp; Geteilt</small><strong>Verdoppeln &amp; Halbieren</strong></div>
+        </header>
+        <section class="story-panel double-practice-panel">
+          <div class="cashier-toolbar">
+            <label for="doublePracticeMode">Übung</label>
+            <select id="doublePracticeMode"><option value="double">Verdoppeln</option><option value="half">Halbieren</option><option value="mixed">Abwechselnd</option></select>
+          </div>
+          <h2 id="doublePracticeTask" tabindex="-1"></h2>
+          <p id="doublePracticeInstruction"></p>
+          <div id="doublePracticePool" class="double-practice-pool hidden">
+            <strong>Vorrat</strong>
+            <div id="doublePracticePoolDots" class="double-practice-dots"></div>
+            <p id="doublePracticeRemaining" aria-live="polite"></p>
+          </div>
+          <div class="double-practice-bowls">
+            <section class="double-practice-bowl">
+              <strong>Schale 1</strong>
+              <div id="doublePracticeLeftDots" class="double-practice-dots"></div>
+              <button id="doublePracticeLeft" class="secondary-button" type="button">Punkt in Schale 1 legen</button>
+            </section>
+            <section class="double-practice-bowl">
+              <strong>Schale 2</strong>
+              <div id="doublePracticeRightDots" class="double-practice-dots"></div>
+              <button id="doublePracticeRight" class="secondary-button" type="button"></button>
+            </section>
+          </div>
+          <button id="doublePracticeUndo" class="text-button" type="button">Letzten Punkt zurücknehmen</button>
+          <form id="doublePracticeForm" novalidate>
+            <label id="doublePracticeQuestion" for="doublePracticeAnswer"></label>
+            <div class="cashier-price">
+              <input id="doublePracticeAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="2" aria-describedby="doublePracticeFeedback">
+              <button id="doublePracticeCheck" class="check-button" type="submit">Prüfen</button>
+            </div>
+          </form>
+          <p id="doublePracticeFeedback" class="feedback" role="status"></p>
+          <button id="doublePracticeNext" class="check-button hidden" type="button">Nächste Aufgabe →</button>
+        </section>
+        <button id="doublePracticeChain" class="activity-card double-chain-hub-card double-practice-chain" type="button">
+          <span class="activity-picture" aria-hidden="true">🔗</span><span><strong>Verdopplungskette</strong><em>Von 2×, 4× zu 8× weiterdenken</em></span><b aria-hidden="true">→</b>
+        </button>
+      </section>
+
       <section id="doubleChainScreen" class="screen double-chain-screen hidden">
-        <header class="game-header"><button id="doubleChainHome" class="icon-button" type="button">←</button><div class="game-title"><small>Verdoppeln &amp; Halbieren</small><strong>Verdopplungskette</strong></div><div class="score-pill">🔗 <strong id="doubleChainScore">0</strong></div></header>
+        <header class="game-header"><button id="doubleChainHome" class="icon-button" type="button" aria-label="Zurück zu Verdoppeln und Halbieren">←</button><div class="game-title"><small>Verdoppeln &amp; Halbieren</small><strong>Verdopplungskette</strong></div><div class="score-pill">🔗 <strong id="doubleChainScore">0</strong></div></header>
         <div class="progress-track"><div id="doubleChainProgress" class="progress-bar"></div></div>
         <section class="exercise-card">
           <p class="task-label" id="doubleChainDirection">Verdopple weiter</p>
@@ -556,6 +601,7 @@
     <script src="stories.js"></script>
     <script src="cashier.js"></script>
     <script src="tiles.js"></script>
+    <script src="double-practice.js"></script>
     <script src="updates.js"></script>
   </body>
 </html>

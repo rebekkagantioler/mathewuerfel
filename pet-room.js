@@ -10,7 +10,7 @@
     {id:'blanket', name:'Patchworkdecke', icon:'▧', price:15}
   ];
   const ui = Object.fromEntries([
-    'Back','Name','Coins','Bedroom','Rug','Lamp','Animal','Mood','EnergyValue','Energy','Fullness',
+    'Back','Name','Coins','Bedroom','Rug','Lamp','Animal','Reaction','Mood','EnergyValue','Energy','Fullness',
     'Cleanliness','Feed','Wash','Sleep','CareFeedback','Play','Form','RoundProgress','Question',
     'Answer','GameFeedback','Shop'
   ].map(key => [key, document.getElementById(`petRoom${key}`)]));
@@ -71,7 +71,7 @@
     }
     ui.Name.textContent = name;
     ui.Coins.value = room.coins;
-    ui.Animal.innerHTML = companionArt(animal.id);
+    ui.Animal.dataset.pet = animal.id;
     ui.Bedroom.classList.toggle('is-sleeping', sleeping);
     ui.Bedroom.classList.toggle('has-blanket', Boolean(room.furniture.blanket));
     ui.Rug.classList.toggle('hidden', !room.furniture.rug);
@@ -96,6 +96,13 @@
       ui.Question.textContent = round.tasks[round.index].question;
     }
     renderShop(room);
+  }
+
+  function react(symbol) {
+    ui.Reaction.textContent = symbol;
+    ui.Animal.classList.remove('is-reacting');
+    void ui.Animal.offsetWidth;
+    ui.Animal.classList.add('is-reacting');
   }
 
   function renderShop(room) {
@@ -141,6 +148,7 @@
     const profile = getProfile();
     if (!profile) return showProfileSelection();
     shownProfile = profile.id;
+    ui.Animal.classList.remove('is-reacting');
     ui.CareFeedback.textContent = '';
     ui.GameFeedback.textContent = '';
     ui.Answer.value = '';
@@ -158,12 +166,14 @@
     room.food[food.id]--;
     room.fullness = Math.min(100, room.fullness + food.food);
     ui.CareFeedback.textContent = `${ui.Name.textContent} hat gefressen.`;
+    react(food.icon);
     return true;
   }));
   ui.Wash.addEventListener('click', () => changeRoom(room => {
     if (room.wakeAt || room.cleanliness === 100) return false;
     room.cleanliness = 100;
     ui.CareFeedback.textContent = `${ui.Name.textContent} ist wieder sauber.`;
+    react('✦');
     return true;
   }));
   ui.Sleep.addEventListener('click', () => changeRoom(room => {
@@ -192,6 +202,7 @@
         return false;
       }
       room.coins += reward;
+      react('♥');
       room.energy--;
       room.fullness = Math.max(0, room.fullness - 6);
       room.cleanliness = Math.max(0, room.cleanliness - 5);

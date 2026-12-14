@@ -1507,3 +1507,125 @@ button.double-dice-picture[aria-pressed="true"] {
 .game-level-tally dl div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; }
 .game-level-tally dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .game-level-total { border-top: 1px solid #c9badd; font-weight: 750; }
+
+.duel-course.duel-reset::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border: 5px solid #a7253b;
+  border-radius: inherit;
+  background: #e12e4d59;
+  opacity: 0;
+  animation: duel-reset-pulse .75s ease-out;
+}
+
+@keyframes duel-reset-pulse {
+  0%, 28% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duel-course.duel-reset::after { background: transparent; animation-timing-function: step-end; }
+}
+.game-range-preview { margin: 4px 0 12px; font-size: .9rem; }
+
+.duel-status { display: grid; align-content: center; justify-items: center; gap: 3px; }
+.duel-recover {
+  min-height: 36px;
+  padding: 3px 8px;
+  border: 1px solid #a48bc3;
+  border-radius: 9px;
+  background: #fff;
+  color: #4c4067;
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 700;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+@media (max-width: 520px) {
+  .duel-driving { grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr); }
+}
+
+#openNumberLinks { display: block; margin: 18px auto; }
+.number-links-board { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; padding: 8px 0; }
+.number-links-frame {
+  display: grid;
+  grid-template-columns: repeat(5, 28px);
+  gap: 4px;
+  padding: 5px;
+  border: 2px solid #769486;
+  border-radius: 9px;
+  background: #fff;
+}
+.number-links-frame span {
+  aspect-ratio: 1;
+  border: 1px solid #b1c9ba;
+  border-radius: 5px;
+  background: #f6f9f7;
+}
+.number-links-frame .filled::before {
+  content: '';
+  display: block;
+  width: 70%;
+  aspect-ratio: 1;
+  margin: 15%;
+  border-radius: 50%;
+  background: #477a64;
+}
+.number-links-board .dice-board.compact {
+  grid-template-columns: 58px;
+  grid-template-rows: repeat(2, 58px);
+}
+.number-links-board .dice-board.compact:has(.dice-five:only-child) { grid-template-rows: 58px; }
+.number-links-board .dice-board.compact .dice-five:only-child { grid-row: 1; }
+.number-links-equation { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; font-size: 1.35rem; font-weight: 700; }
+
+.plus-token-supply {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-items: center;
+  gap: 5px;
+  max-width: 550px;
+  margin: 0 auto 10px;
+}
+.plus-supply-token {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 65px;
+  height: auto;
+  border: 1px solid #d6c6e9;
+  border-radius: 12px;
+  background: #f9f5ff;
+}
+.plus-supply-token small { font-size: .75rem; }
+.plus-supply-token:disabled { opacity: .46; cursor: default; }
+.plus-supply-count { position: absolute; top: 3px; right: 4px; color: #5d4974; }
+
+.number-link-house {
+  display: grid;
+  justify-items: center;
+  min-width: 62px;
+  overflow: hidden;
+  border: 2px solid #6c64a2;
+  border-radius: 12px;
+  background: #f3edfd;
+}
+.number-link-house > strong {
+  width: 100%;
+  padding: 4px 6px;
+  background: #6c64a2;
+  color: #fff;
+  text-align: center;
+  font-size: .75rem;
+}
+.number-link-house .dice-board { margin: 4px; }
+.number-link-house .dice-board.compact:has(.dice-five:nth-child(3)) { grid-template-columns: repeat(2, 58px); }
+.number-link-house .dice-spot.filled { background: #deefe6; color: #28725a; }
+.number-link-house .number-link-missing { border: 2px dashed #9570bd; background: #f0e2fc; }
+.number-link-house .number-link-taken { background: #f6e1e4; color: #a9495d; font-weight: 750; }

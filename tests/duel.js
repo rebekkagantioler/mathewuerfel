@@ -48,6 +48,23 @@ return (()=>{try {
  p.x=duelCoursePoint(DUEL_COURSE.gates[4]).x;p.y=duelCoursePoint(DUEL_COURSE.gates[4]).y;
  const bypass={x:p.x,y:p.y};updateDuelPlayer(0,.01);
  assert(p.step===0&&p.phase==='driving'&&p.x===bypass.x&&p.y===bypass.y,'Skipped unresolved gates');
+ const recover=panel.querySelector('.duel-recover');
+ assert(!recover.classList.contains('hidden'),'Blocked car has no recovery control');
+ recover.click();
+ assert(p.progress===p.safeProgress&&p.step===0&&p.speed===0,'Recovery skipped a gate or started driving');
+ assert(projectDuelPosition(p.x,p.y).distance<1,'Recovery did not return to the road');
+ const near=duelCoursePoint(DUEL_COURSE.gates[0]-27);
+ Object.assign(p,{x:near.x,y:near.y+50,heading:near.angle,progress:DUEL_COURSE.gates[0]-27,speed:120});
+ setDuelControl(0,'up','near-gate',true);
+ updateDuelPlayer(0,.02);
+ assert(p.phase==='question','An off-center approach near a gate still jams');
+ const gasButton=panel.querySelector('[data-drive="up"]');
+ p.phase='driving';renderDuelPlayer(0);
+ gasButton.dispatchEvent(new PointerEvent('pointerdown',{pointerId:72,pointerType:'touch',button:0,bubbles:true,cancelable:true}));
+ assert(p.controls.up.has('pointer-72'),'Touch gas was not registered');
+ document.dispatchEvent(new PointerEvent('pointercancel',{pointerId:72,pointerType:'touch',bubbles:true}));
+ assert(!p.controls.up.has('pointer-72'),'Cancelling a touch left the gas pressed');
+ p.answer='';
  clearDuelControls();Object.assign(p,saved);p.speed=0;
  // Follow the real road using steering and gas, not scripted position changes.
  let frames=0,gateChecks=0;const testedPenalties=new Set();
@@ -66,6 +83,9 @@ return (()=>{try {
        const keypad=panel.querySelector('.duel-keypad').getBoundingClientRect();assert(keypad.height>40&&keypad.bottom<=innerHeight,'Keypad clipped');
        touch('9');touch('9');touch('9');touch('Prüfen');
        assert(p.phase==='driving'&&p.answer===''&&p.step===0&&p.progress===0,'First error did not return to start');
+       assert(panel.querySelector('.duel-course').classList.contains('duel-reset'),'Wrong answer did not flash the course');
+       assert(!document.querySelector('.player-1 .duel-course').classList.contains('duel-reset'),'Opponent flashed too');
+       assert(panel.querySelector('.duel-feedback').textContent.includes('zurück zum Start'),'Missing reason for reset');
        assert(other.controls.up.has('held-finger')&&other.controls.left.has('second-held-finger'),'Penalty released opponent controls');
        const otherX=other.x;updateDuelPlayer(1,.02);assert(other.x!==otherX,'Opponent cannot drive while typing');clearDuelControls();
        testedPenalties.add(0);continue;
@@ -97,6 +117,8 @@ return (()=>{try {
  assert(gateChecks===10&&!duelState.running,'Could not drive course: '+JSON.stringify({gateChecks,frames,progress:p.progress,x:p.x,y:p.y}));
  assert(p.progress>=DUEL_COURSE.length-20,'Won before driving to finish');
  assert(document.querySelector('#duelWinner').textContent.includes('Person 1'),'No winner');
+ document.getElementById('duelHome').click();
+ assert(!screens.activities.classList.contains('hidden')&&screens.duel.classList.contains('hidden'),'Finish cannot return directly to start');
  beginDuel();cancelAnimationFrame(duelState.frame);setDuelControl(0,'up','test',true);window.dispatchEvent(new Event('blur'));assert(!duelState.players[0].controls.up.size,'Blur left gas pressed');
  showScreen('games');assert(!duelState.running&&!document.body.classList.contains('duel-active'),'Exit did not clean up');
  beginDuel();cancelAnimationFrame(duelState.frame);drawDuel();

@@ -27,6 +27,14 @@ try{
  start();
  assert(dialog.open&&document.getElementById('rowsError').textContent.includes('Rechenart'),'Empty operation selection accepted');
  choose(['+','-']);
+ const range=document.getElementById('gameRange');
+ const preview=document.getElementById('gameRangePreview');
+ range.value='100';
+ range.dispatchEvent(new Event('change'));
+ assert(preview.textContent.includes('Plus bis 10')&&preview.textContent.includes('Minus bis 10'),'Range preview did not show actual starting difficulties');
+ profile.gamePractice={'+:100':{level:1,recent:[]}};
+ range.dispatchEvent(new Event('change'));
+ assert(preview.textContent.includes('Plus bis 20')&&preview.textContent.includes('Minus bis 10'),'Range preview did not follow profile progress');
  rows.querySelectorAll('input').forEach(input=>{input.checked=false});
  assert(rows.classList.contains('hidden'),'Addition/subtraction unnecessarily requires multiplication rows');
  assert(!document.getElementById('duelRouteLabel').classList.contains('hidden'),'Track selection lost');

@@ -101,13 +101,13 @@ function beginDuel(){
   document.querySelector('#duelScreen .duel-header strong').textContent=`${duelRoute.icon} ${duelRoute.name}`;
   duelState.tasks=makeDuelTasks(activeRows,getGameSettings('duel'));
   const orders=makeDuelTaskOrders(duelState.tasks);
-  duelState.players=[0,1].map(index=>({tasks:orders[index],step:0,answer:'',phase:'driving',x:130,y:1180,heading:0,speed:0,progress:0,loopsDone:new Set(),loop:null,controls:{up:new Set(),down:new Set(),left:new Set(),right:new Set()},feedback:'Gas halten und selbst durch die Kurven lenken.'}));
+  duelState.players=[0,1].map(index=>({tasks:orders[index],step:0,answer:'',phase:'driving',x:130,y:1180,heading:0,speed:0,progress:0,safeProgress:0,needsRecovery:false,loopsDone:new Set(),loop:null,controls:{up:new Set(),down:new Set(),left:new Set(),right:new Set()},feedback:'Gas halten und selbst durch die Kurven lenken.'}));
   duelState.running=true;duelState.lastTime=0;
   document.querySelector('#duelResult').classList.add('hidden');
   const container=document.querySelector('#duelPlayers');container.replaceChildren();
   duelState.players.forEach((player,index)=>{
     const panel=document.createElement('section');panel.className=`duel-player player-${index}`;panel.setAttribute('aria-label',`Parcours ${index+1}`);
-    panel.innerHTML=`<div class="duel-player-title"><strong>${index===0?'🔴':'🔵'} Person ${index+1}</strong><span class="duel-count">0 / 10</span></div><div class="duel-course"><canvas class="duel-canvas" role="img" aria-label="Kurviger Parcours mit zehn Schranken und Ziel"></canvas><div class="duel-question hidden"><div class="duel-equation"><span class="duel-task"></span><output class="duel-answer" aria-label="Antwort">?</output></div><div class="duel-keypad"></div></div></div><p class="duel-feedback" aria-live="polite"></p><div class="duel-driving"><button data-drive="left" aria-label="Nach links lenken">↶<small>Links</small></button><button data-drive="up" aria-label="Gas geben">↑<small>Gas</small></button><button data-drive="right" aria-label="Nach rechts lenken">↷<small>Rechts</small></button><button data-drive="down" aria-label="Rückwärts fahren">↓<small>Zurück</small></button></div><small class="duel-key-help">${index===0?'Tastatur: W Gas · A/D lenken · S zurück':'Tastatur: ↑ Gas · ←/→ lenken · ↓ zurück'}</small>`;
+    panel.innerHTML=`<div class="duel-player-title"><strong>${index===0?'🔴':'🔵'} Person ${index+1}</strong><span class="duel-count">0 / 10</span></div><div class="duel-course"><canvas class="duel-canvas" role="img" aria-label="Kurviger Parcours mit zehn Schranken und Ziel"></canvas><div class="duel-question hidden"><div class="duel-equation"><span class="duel-task"></span><output class="duel-answer" aria-label="Antwort">?</output></div><div class="duel-keypad"></div></div></div><div class="duel-status"><p class="duel-feedback" aria-live="polite"></p><button class="duel-recover hidden" type="button">Zur Strecke</button></div><div class="duel-driving"><button data-drive="left" aria-label="Nach links lenken">↶<small>Links</small></button><button data-drive="up" aria-label="Gas geben">↑<small>Gas</small></button><button data-drive="right" aria-label="Nach rechts lenken">↷<small>Rechts</small></button><button data-drive="down" aria-label="Rückwärts fahren">↓<small>Zurück</small></button></div><small class="duel-key-help">${index===0?'Tastatur: W Gas · A/D lenken · S zurück':'Tastatur: ↑ Gas · ←/→ lenken · ↓ zurück'}</small>`;
     const keypad=panel.querySelector('.duel-keypad');
     ['1','2','3','4','5','6','7','8','9','⌫','0','Prüfen'].forEach(key=>{
       const button=document.createElement('button');button.type='button';button.textContent=key;button.setAttribute('aria-label',key==='⌫'?'Letzte Ziffer löschen':key==='Prüfen'?'Antwort prüfen':key);
@@ -123,9 +123,18 @@ function beginDuel(){
       });
       keypad.append(button);
     });
+    panel.querySelector('.duel-recover').addEventListener('click',()=>recoverDuelPlayer(index));
+    panel.addEventListener('contextmenu',event=>event.preventDefault());
     panel.querySelectorAll('[data-drive]').forEach(button=>{
       button.type='button';const direction=button.dataset.drive;
-      button.addEventListener('pointerdown',event=>{event.preventDefault();button.setPointerCapture(event.pointerId);setDuelControl(index,direction,`pointer-${event.pointerId}`,true)});
+      button.addEventListener('pointerdown',event=>{
+        if(event.button!==0)return;
+        event.preventDefault();
+        setDuelControl(index,direction,`pointer-${event.pointerId}`,true);
+        if(event.isTrusted&&button.setPointerCapture){
+          try{button.setPointerCapture(event.pointerId)}catch{/* A document-level release handler also covers pointers without capture. */}
+        }
+      });
       const release=event=>setDuelControl(index,direction,`pointer-${event.pointerId}`,false);
       button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
     });
@@ -144,6 +153,11 @@ function setupDuelControls(){
     const key=event.key.length===1?event.key.toLowerCase():event.key,control=keys[key];
     if(control){event.preventDefault();setDuelControl(control[0],control[1],`key-${key}`,type==='keydown')}
   });
+  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,event=>{
+    duelState.players.forEach(player=>{
+      Object.values(player.controls).forEach(control=>control.delete(`pointer-${event.pointerId}`));
+    });
+  });
   window.addEventListener('blur',clearDuelControls);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearDuelControls()});
 }
@@ -157,8 +171,25 @@ function renderDuelPlayer(index){
   panel.querySelector('.duel-task').textContent=task?`${task.a} ${GAME_OPERATION_SYMBOLS[task.operation]} ${task.b} =`:'';
   panel.querySelector('.duel-answer').textContent=atGate?(player.answer||'?'):'';
   panel.querySelector('.duel-feedback').textContent=player.feedback;
+  panel.querySelector('.duel-recover').classList.toggle('hidden',!duelState.running||atGate||!player.needsRecovery||Boolean(player.loop));
   panel.querySelectorAll('.duel-keypad button').forEach(button=>button.disabled=!duelState.running||!atGate);
   panel.querySelectorAll('[data-drive]').forEach(button=>button.disabled=!duelState.running||atGate);
+}
+function offerDuelRecovery(player,index,message){
+  if(player.needsRecovery&&player.feedback===message)return;
+  player.needsRecovery=true;
+  player.feedback=message;
+  renderDuelPlayer(index);
+}
+function recoverDuelPlayer(index){
+  const player=duelState.players[index];
+  if(!duelState.running||!player?.needsRecovery||player.phase!=='driving'||player.loop)return;
+  const point=duelCoursePoint(player.safeProgress);
+  Object.assign(player,{x:point.x,y:point.y,heading:point.angle,progress:player.safeProgress,speed:0,needsRecovery:false});
+  Object.values(player.controls).forEach(control=>control.clear());
+  player.feedback='Du bist wieder auf der Strecke. Gib Gas!';
+  renderDuelPlayer(index);
+  drawDuel();
 }
 function driveDuelLoop(player,index,dt,gas){
   if(gas<=0){player.speed=0;return;}
@@ -170,6 +201,7 @@ function driveDuelLoop(player,index,dt,gas){
   Object.assign(player,{x:point.x,y:point.y,heading:point.angle,progress:distance});
   if(ride.fraction===1){
     player.loopsDone.add(ride.section);
+    player.safeProgress=ride.section.end;
     player.loop=null;
     player.feedback='Looping geschafft! Weiter zur nächsten Schranke.';
     renderDuelPlayer(index);
@@ -187,13 +219,18 @@ function updateDuelPlayer(index,dt){
   const x=player.x+Math.cos(heading)*player.speed*dt*traction,y=player.y+Math.sin(heading)*player.speed*dt*traction;
   const projected=projectDuelPosition(x,y);
   // The countryside is drivable, with slower traction and a bounded map.
-  if(x<40||x>850||y<30||y>1270){player.speed=0;player.heading=heading;return}
+  if(x<40||x>850||y<30||y>1270){
+    player.speed=0;player.heading=heading;
+    offerDuelRecovery(player,index,'Am Rand der Strecke. Fahre zurück oder tippe auf „Zur Strecke“.');
+    return;
+  }
   const nextLoop=DUEL_COURSE.loops.find(section=>!player.loopsDone.has(section));
   if(nextLoop&&projected.progress>=nextLoop.start){
     const entrance=duelCoursePoint(nextLoop.start);
     const onApproach=player.progress<nextLoop.start+12&&Math.hypot(x-entrance.x,y-entrance.y)<DUEL_ROAD_WIDTH/2;
     if(gas>0&&onApproach&&Math.cos(heading-entrance.angle)>.35){
       player.loop={section:nextLoop,fraction:0};
+      player.needsRecovery=false;
       Object.assign(player,{x:entrance.x,y:entrance.y,heading:entrance.angle,progress:nextLoop.start});
       player.feedback='Looping! Halte Gas, bis du wieder auf der Straße bist.';
       renderDuelPlayer(index);
@@ -201,26 +238,38 @@ function updateDuelPlayer(index,dt){
     }
     if(projected.progress>nextLoop.start+18){
       player.speed=0;player.heading=heading;
-      player.feedback='Fahre zuerst durch den Looping. Die Einfahrt ist markiert.';
-      renderDuelPlayer(index);return;
+      offerDuelRecovery(player,index,'Fahre zuerst durch den Looping. „Zur Strecke“ hilft dir zurück zur Einfahrt.');
+      return;
     }
   }
   const nextGate=DUEL_COURSE.gates[player.step];
   const gate=nextGate===undefined?null:duelCoursePoint(nextGate);
-  const atGate=gate&&Math.hypot(x-gate.x,y-gate.y)<DUEL_ROAD_WIDTH/2;
+  const atGate=gate&&Math.abs(projected.progress-nextGate)<=36
+    &&projected.distance<=DUEL_ROAD_WIDTH/2+12
+    &&Math.hypot(x-gate.x,y-gate.y)<=DUEL_ROAD_WIDTH/2+23;
   if(nextGate!==undefined&&projected.progress>=nextGate-26&&!atGate){
     player.speed=0;player.heading=heading;
-    if(player.feedback!==`Zuerst Schranke ${player.step+1} lösen!`){player.feedback=`Zuerst Schranke ${player.step+1} lösen!`;renderDuelPlayer(index)}
+    offerDuelRecovery(player,index,`Fahre zur Schranke ${player.step+1} oder tippe auf „Zur Strecke“.`);
     return;
   }
   if(atGate&&projected.progress>=nextGate-26){
     // Keep the car on its approach side, even if a fast frame reaches beyond the arm.
     const approach=duelCoursePoint(nextGate-28);player.x=approach.x;player.y=approach.y;player.heading=approach.angle;
-    player.progress=nextGate-28;player.speed=0;player.phase='question';player.answer='';
+    player.progress=nextGate-28;player.safeProgress=player.progress;player.needsRecovery=false;player.speed=0;player.phase='question';player.answer='';
     Object.values(player.controls).forEach(control=>control.clear());
     player.feedback='Schranke erreicht! Löse jetzt deine Rechenaufgabe.';renderDuelPlayer(index);return;
   }
   player.x=x;player.y=y;player.heading=heading;player.progress=projected.progress;
+  if(projected.distance<=DUEL_ROAD_WIDTH/2){
+    player.safeProgress=projected.progress;
+    if(player.needsRecovery){
+      player.needsRecovery=false;
+      player.feedback='Du bist wieder auf der Strecke.';
+      renderDuelPlayer(index);
+    }
+  }else if(projected.distance>DUEL_ROAD_WIDTH/2+22){
+    offerDuelRecovery(player,index,'Neben der Strecke. Du kannst zurücklenken oder „Zur Strecke“ antippen.');
+  }
   const finish=duelCoursePoint(DUEL_COURSE.length);
   if(player.step===10&&projected.progress>=DUEL_COURSE.length-20&&Math.hypot(x-finish.x,y-finish.y)<25)finishDuel(index);
 }
@@ -236,11 +285,16 @@ function duelInput(index,key){
   if(Number(player.answer)!==task.result){
     const distance=player.step===0?0:DUEL_COURSE.gates[player.step-1]+30;
     const previous=duelCoursePoint(distance);
-    player.x=previous.x;player.y=previous.y;player.heading=previous.angle;player.progress=distance;
+    player.x=previous.x;player.y=previous.y;player.heading=previous.angle;player.progress=distance;player.safeProgress=distance;player.needsRecovery=false;
     player.answer='';player.phase='driving';player.speed=0;
     Object.values(player.controls).forEach(control=>control.clear());
     player.feedback=player.step===0?'Nicht richtig: zurück zum Start! Fahre noch einmal zur ersten Schranke.':`Nicht richtig: zurück zu Schranke ${player.step}! Fahre wieder zu Schranke ${player.step+1}.`;
-    renderDuelPlayer(index);drawDuel();return;
+    renderDuelPlayer(index);
+    const course=document.querySelectorAll('.duel-player')[index].querySelector('.duel-course');
+    course.classList.remove('duel-reset');
+    void course.offsetWidth;
+    course.classList.add('duel-reset');
+    drawDuel();return;
   }
   player.step++;player.answer='';player.phase='driving';player.speed=0;
   Object.values(player.controls).forEach(control=>control.clear());

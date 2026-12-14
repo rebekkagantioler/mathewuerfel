@@ -75,6 +75,8 @@ const AREA_NAMES={plus:'Plus',minus:'Minus',mal:'Mal',geteilt:'Geteilt',stellenw
 const OP_TO_AREA={'+':'plus','-':'minus','*':'mal','/':'geteilt'};
 
 const screens = {
+  numberLinksMenu: document.querySelector('#numberLinksMenuScreen'),
+  numberLinks: document.querySelector('#numberLinksScreen'),
   petRoom: document.querySelector('#petRoomScreen'),
   petGame: document.querySelector('#petGameScreen'),
   storyMenu: document.querySelector('#storyMenuScreen'),
@@ -293,8 +295,13 @@ function makeWorkshopTask(profile,range,mode,question){
     const base=stage==='Einstieg'?step:0;
     const activeUnit=Math.max(1,highest/(base>=6?100:10));
     const digit=randomInt(2,7);
-    const a=activeUnit===highest?digit*activeUnit:randomInt(2,7)*highest+digit*activeUnit;
-    const b=(base<3?(plus?1:digit):randomInt(1,plus?9-digit:digit-1))*activeUnit+(base>=6?highest:0);
+    const leadingDigit=randomInt(2,7);
+    const a=leadingDigit*highest+digit*activeUnit;
+    if(plus&&base>=3&&base<6&&base%2===1){
+      return {a,b:randomInt(2,9-leadingDigit)*highest};
+    }
+    const amount=plus?randomInt(review?1:2,9-digit):base<3?digit:randomInt(1,digit-1);
+    const b=amount*activeUnit+(base>=6?highest:0);
     return {a,b};
   }
 
@@ -793,27 +800,32 @@ function renderPlaceValueTray(){
   }
   if(adding){
     const title=document.createElement('p');
-    title.textContent=`Noch dazulegen: ${formatNumber(placeValueNumber(s.remainingAddends))}`;
-    elements.placeValueTray.append(title);
+    title.textContent='Zieh die Punkte ins passende Haus.';
+    const supply=document.createElement('div');
+    supply.className='plus-token-supply';
+    supply.setAttribute('role','group');
+    supply.setAttribute('aria-label','Punktevorrat zum Dazulegen');
     for(let index=0;index<4;index++){
-      if(!s.initialAddends[index])continue;
+      const count=s.remainingAddends[index];
       const button=document.createElement('button');
       button.type='button';
-      button.className='secondary-button place-plus-add';
+      button.className='place-tray-token plus-supply-token';
       button.dataset.placeAdd=index;
-      button.textContent=`+1 ${PLACE_NAMES[index]} (${s.remainingAddends[index]} übrig)`;
-      button.disabled=!s.remainingAddends[index];
-      button.addEventListener('click',()=>{
-        if(s.locked||!s.remainingAddends[index])return;
-        addWorkshopSlot(getWorkshopSlots(index));
-        s.counts[index]++;
-        s.remainingAddends[index]--;
-        renderPlaceValue();
-        const next=elements.placeValueTray.querySelector(`[data-place-add="${index}"]:enabled`);
-        (next||elements.placeValueTray.querySelector('button:enabled')||elements.placeValueCheck).focus();
+      button.disabled=!count;
+      button.setAttribute('aria-label',`${PLACE_NAMES[index]}, ${count} zum Dazulegen`);
+      const number=document.createElement('small');
+      number.textContent=formatNumber(PLACE_VALUES[index]);
+      const remaining=document.createElement('small');
+      remaining.className='plus-supply-count';
+      remaining.textContent=`×${count}`;
+      button.append(makePlaceToken(index),number,remaining);
+      button.addEventListener('click',event=>{
+        if(event.detail===0)addPlusPoint(index,true);
       });
-      elements.placeValueTray.append(button);
+      enablePlaceTokenDrag(button,index,()=>addPlusPoint(index),false);
+      supply.append(button);
     }
+    elements.placeValueTray.append(title,supply);
     return;
   }
   if(s.mode!=='build')return;
@@ -833,6 +845,18 @@ function renderPlaceValueTray(){
     elements.placeValueTray.append(row);
   });
 }
+function addPlusPoint(index,focus=false){
+  const s=placeValueState;
+  if(s.mode!=='plus'||!s.comparing||s.locked||!s.remainingAddends[index])return;
+  addWorkshopSlot(getWorkshopSlots(index));
+  s.counts[index]++;
+  s.remainingAddends[index]--;
+  renderPlaceValue();
+  if(focus){
+    const next=elements.placeValueTray.querySelector(`[data-place-add="${index}"]:enabled`);
+    (next||elements.placeValueTray.querySelector('button:enabled')||elements.placeValueCheck).focus();
+  }
+}
 function dropPositionInHouse(house,clientX,clientY){
   const field=house.querySelector('.place-field');const rect=field.getBoundingClientRect();
   return{x:Math.max(6,Math.min(88,((clientX-rect.left)/rect.width)*100)),y:Math.max(6,Math.min(88,((clientY-rect.top)/rect.height)*100))};
@@ -843,10 +867,10 @@ function enableHouseDrop(house,index){
   house.addEventListener('drop',event=>{event.preventDefault();house.classList.remove('drag-over');const dragged=Number(event.dataTransfer.getData('text/plain'));if(dragged===index)addPlaceSlot(index,dropPositionInHouse(house,event.clientX,event.clientY));else flashPlaceMismatch(house,index)});
 }
 function flashPlaceMismatch(house,index){elements.placeValueFeedback.textContent=`Das gehört nicht hierher – das ist ein ${PLACE_NAMES[index]}-Punkt.`;elements.placeValueFeedback.className='feedback wrong';house.classList.add('shake');window.setTimeout(()=>house.classList.remove('shake'),400)}
-function enablePlaceTokenDrag(token,index){
+function enablePlaceTokenDrag(token,index,place=position=>addPlaceSlot(index,position),tapToPlace=true){
   let origin=null,ghost=null,moved=false;
   function clear(){ghost?.remove();ghost=null;origin=null}
-  token.addEventListener('pointerdown',event=>{if(placeValueState.locked)return;event.preventDefault();origin={x:event.clientX,y:event.clientY};moved=false;token.setPointerCapture(event.pointerId)});
+  token.addEventListener('pointerdown',event=>{if(placeValueState.locked||token.disabled||event.button!==0)return;event.preventDefault();origin={x:event.clientX,y:event.clientY};moved=false;token.setPointerCapture(event.pointerId)});
   token.addEventListener('pointermove',event=>{
     if(!origin)return;if(Math.hypot(event.clientX-origin.x,event.clientY-origin.y)>8)moved=true;if(!moved)return;
     if(!ghost){ghost=document.createElement('div');ghost.className='place-token-ghost';ghost.append(makePlaceToken(index));document.body.append(ghost)}
@@ -854,8 +878,8 @@ function enablePlaceTokenDrag(token,index){
   });
   token.addEventListener('pointerup',event=>{
     if(!origin)return;const dragged=moved,house=document.elementFromPoint(event.clientX,event.clientY)?.closest('.place-house');clear();
-    if(!dragged){addPlaceSlot(index);return}
-    if(house){const target=Number(house.dataset.placeIndex);if(target===index)addPlaceSlot(index,dropPositionInHouse(house,event.clientX,event.clientY));else flashPlaceMismatch(house,target)}
+    if(!dragged){if(tapToPlace)place();return}
+    if(house){const target=Number(house.dataset.placeIndex);if(target===index)place(dropPositionInHouse(house,event.clientX,event.clientY));else flashPlaceMismatch(house,target)}
   });
   token.addEventListener('pointercancel',clear);token.addEventListener('lostpointercapture',clear);
 }
@@ -924,7 +948,7 @@ function untradePlace(from){return exchangePlaceSelection(from,1,from+1)}
 function openWorkshopHouses(){
   const s=placeValueState;
   s.comparing=true;
-  elements.placeValueInstruction.textContent=s.mode==='plus'?'Lege die Punkte des zweiten Summanden dazu und bündle zehn gleiche Punkte.'
+  elements.placeValueInstruction.textContent=s.mode==='plus'?'Zieh die Punkte des zweiten Summanden ins passende Haus. Bündle, sobald zehn gleiche Punkte zusammenkommen.'
     :s.mode==='times'?'Lege die Gruppen nacheinander dazu und bündle zehn Einer zu einem Zehner.'
     :'Nimm die passenden Punkte weg und vergleiche, was übrig bleibt, mit deinem Ergebnis.';
   renderPlaceValue();
@@ -2970,6 +2994,7 @@ function requestRows(key,start,initial=null,chooseOperations=false){
   const operationOptions=document.getElementById('gameOperations');
   const rangeLabel=document.getElementById('gameRangeLabel');
   const rangeSelect=document.getElementById('gameRange');
+  const rangePreview=document.getElementById('gameRangePreview');
   const rowsAll=document.getElementById('rowsAll');
   const selected=initial||rowsByGame.get(key)||activeRows;
   rowsOptions.replaceChildren();
@@ -2988,13 +3013,20 @@ function requestRows(key,start,initial=null,chooseOperations=false){
     const showRows=!chooseOperations||needsGameRows(operations);
     rowsOptions.classList.toggle('hidden',!showRows);
     rowsAll.classList.toggle('hidden',!showRows);
-    rangeLabel.classList.toggle('hidden',!chooseOperations||!operations.some(op=>op==='+'||op==='-'));
+    const arithmetic=chooseOperations?operations.filter(op=>op==='+'||op==='-'):[];
+    rangeLabel.classList.toggle('hidden',!arithmetic.length);
+    rangePreview.classList.toggle('hidden',!arithmetic.length);
+    const limit=Number(rangeSelect.value);
+    const ranges=arithmetic.map(op=>`${op==='+'?'Plus':'Minus'} bis ${adaptiveGameLimit(getProfile(),op,limit)}`);
+    rangePreview.textContent=ranges.length?`Aktuell in diesem Spiel: ${ranges.join(' · ')}`:'';
+
   };
   if(chooseOperations){
     operationOptions.querySelectorAll('input').forEach(input=>{input.checked=settings.operations.includes(input.value)});
     rangeSelect.value=String(settings.limit);
   }
   operationOptions.onchange=updateOptions;
+  rangeSelect.onchange=updateOptions;
   updateOptions();
 
   document.querySelector('#duelRouteLabel').classList.toggle('hidden',key!=='duel');
@@ -3031,6 +3063,7 @@ function setupRowsAndDuel(){
   document.querySelector('#duelRestart').addEventListener('click',()=>beginDuel());
   document.querySelector('#duelAgain').addEventListener('click',()=>beginDuel());
   document.querySelector('#duelChoose').addEventListener('click',startDuel);
+  document.querySelector('#duelHome').addEventListener('click',()=>showScreen('activities'));
   setupDuelControls();
 }
 

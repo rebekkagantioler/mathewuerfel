@@ -15,6 +15,20 @@ for(const range of [100,1000,10000]){
   }
  }
 }
+for(const range of [100,1000,10000]){
+ const stats=workshopPractice(profile,range,'plus');
+ stats.solved=0;stats.correct=0;
+ const step=range/100;
+ const addends=new Set();
+ for(let attempt=0;attempt<80;attempt++){
+  const {a,b}=makeWorkshopTask(profile,range,'plus',0);
+  assert(b>=2*step&&b%step===0,'Intro always adds a single unit or uses the wrong place');
+  addends.add(b);
+ }
+ assert(addends.size>=3,'Intro addends are not varied');
+ stats.solved=3;
+ assert(makeWorkshopTask(profile,range,'plus',0).b%(range/10)===0,'Intro did not vary the place being added');
+}
 delete profile.plusPractice;
 document.getElementById('minusRange').value='1000';
 openPlaceValueWorkshop();
@@ -30,12 +44,34 @@ for(const digit of '920')workshopAnswerInput(digit);
 assert(elements.placeValueReading.classList.contains('hidden'),'Numeric representation should be hidden');
 checkPlaceValue();
 assert(!s.locked,'Plus accepted without placing its second summand');
-const add=()=>elements.placeValueTray.querySelector('[data-place-add="2"]').click();
-for(let point=0;point<7;point++)add();
+const house=index=>elements.placeValueHouses.children[index];
+const supply=()=>elements.placeValueTray.querySelector('[data-place-add="2"]');
+assert(elements.placeValueTray.querySelectorAll('.plus-supply-token').length===4,'Missing one of the four denominations');
+assert(supply().querySelector('.place-token-visual'),'Supply shows text instead of a token');
+const dragTo=index=>{
+ const token=supply();
+ token.setPointerCapture=()=>{};
+ const destination=house(index).querySelector('header');
+ destination.scrollIntoView({block:'center'});
+ const source=token.getBoundingClientRect(),target=destination.getBoundingClientRect();
+ const pointer=(type,x,y)=>token.dispatchEvent(new PointerEvent(type,{pointerId:53,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true}));
+ pointer('pointerdown',source.x+10,source.y+10);
+ pointer('pointermove',target.x+target.width/2,target.y+10);
+ pointer('pointerup',target.x+target.width/2,target.y+10);
+};
+supply().dispatchEvent(new MouseEvent('click',{detail:1,bubbles:true}));
+assert(s.remainingAddends[2]===7,'Pointer click added a point without dragging');
+dragTo(1);
+assert(s.remainingAddends[2]===7,'Dropped a ten in the hundreds house');
+for(let point=0;point<7;point++){
+ assert(!supply().disabled,'The supply failed to replenish');
+ dragTo(2);
+ assert(s.remainingAddends[2]===6-point,'Drag did not consume exactly one ten');
+}
+assert(supply().disabled,'Supply allowed too many tens');
 assert(s.counts[2]===12&&!s.remainingAddends.some(Boolean),'Place-value addition failed');
 checkPlaceValue();
 assert(!s.locked,'Unbundled result accepted');
-const house=index=>elements.placeValueHouses.children[index];
 const points=()=>house(2).querySelectorAll('.filled');
 for(let point=0;point<10;point++)points()[point].click();
 assert(house(2).querySelectorAll('.selected-token').length===10,'Selected points not marked');

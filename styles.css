@@ -587,11 +587,18 @@ body[class*="theme-"] .reward-choice.selected { border-color:var(--world-accent)
 @media(min-width:900px) {
   .stories-screen { max-width:1000px; }
   #storyQuestion:not(.hidden) { display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-items:start; }
-  #storyQuestion > :is(#storyBadge,#storyText,#storyFeedback,#storyNext,.action-row) { grid-column:1/-1; }
-  #storyQuestion > label { grid-column:1;grid-row:3; }
-  #storyWorkHelp { grid-column:1;grid-row:4; }
-  #storyWork { grid-column:1;grid-row:5;min-height:150px; }
-  #storyKeypad { grid-column:2;grid-row:3/6;width:100%;margin-top:0; }
+  #storyQuestion > :is(#storyBadge,#storyRoundProgress,#storyText,#storyPicture,#storyFeedback,#storyNext,.action-row) { grid-column:1/-1; }
+  #storyBadge { grid-row:1; }
+  #storyRoundProgress { grid-row:2; }
+  #storyText { grid-row:3; }
+  #storyPicture { grid-row:4; }
+  #storyQuestion > label { grid-column:1;grid-row:5; }
+  #storyWorkHelp { grid-column:1;grid-row:6; }
+  #storyWork { grid-column:1;grid-row:7;min-height:150px; }
+  #storyKeypad { grid-column:2;grid-row:5/8;width:100%;margin-top:0; }
+  #storyQuestion > .action-row { grid-row:8; }
+  #storyFeedback { grid-row:9; }
+  #storyNext { grid-row:10; }
 }
 
 /* Three level cards above two on tablets, matching the theme reference. */
@@ -1401,3 +1408,102 @@ button.double-dice-picture[aria-pressed="true"] {
 
 .place-plus-card { background: linear-gradient(145deg,#dcf4e7,#fff); }
 .place-plus-add { margin: 4px; min-height: 44px; }
+
+.story-picture {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid #c8dcd1;
+  border-radius: 14px;
+  background: #f0f8f2;
+  color: #305742;
+}
+.story-picture summary { min-height: 34px; padding: 6px 0; cursor: pointer; font-weight: 700; }
+.story-picture-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+  gap: 7px;
+  margin-top: 6px;
+}
+.story-picture-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #9dbdaa;
+  border-radius: 8px;
+  background: #fffefa;
+  color: #305742;
+  text-align: center;
+}
+.story-picture-bag {
+  border-color: #b69062;
+  border-radius: 5px 5px 15px 15px;
+  border-top: 4px double #b69062;
+  background: #fff0d9;
+}
+.story-picture-box strong { font-size: .73rem; }
+.story-picture-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 7em; }
+.story-picture-items + .story-picture-items { border-top: 1px dashed #9dbdaa; padding-top: 3px; }
+.story-picture-items i { font-style: normal; font-size: clamp(.85rem, 3vw, 1.15rem); line-height: 1.2; }
+
+.double-dice-pictures { flex-direction: column; }
+.double-dice-picture {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  justify-items: center;
+  align-content: center;
+}
+.double-dice-picture:has(.double-dice-face:only-child) { grid-template-rows: auto; }
+
+.double-dice-drawing { position: relative; padding: 14px 18px; }
+.double-dice-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+
+.pet-bedroom.is-eating .pet-bedroom-animal {
+  --toward-bowl: 103%;
+  animation: pet-room-eat 1.9s ease-in-out both;
+}
+.pet-bedroom.is-eating [data-pet="rabbit"].pet-bedroom-animal { --toward-bowl: 132%; }
+.pet-bedroom.is-eating [data-pet="fox"].pet-bedroom-animal { --toward-bowl: 96%; }
+.pet-bedroom.is-eating .pet-bedroom-sprite { animation: pet-room-chew .19s ease-in-out .57s 5 alternate; }
+.pet-bedroom.is-eating .pet-bowl-food { animation: pet-room-bites 1.9s steps(1,end) both; }
+@keyframes pet-room-eat {
+  0%, 100% { transform: none; }
+  27%, 78% { transform: translate(var(--toward-bowl), 15%) rotate(13deg) scale(1,.94); }
+}
+@keyframes pet-room-chew {
+  to { transform: scaleY(.95); }
+}
+@keyframes pet-room-bites {
+  0% { opacity:1; transform:translateX(-50%) scale(1); }
+  38% { transform:translateX(-50%) scale(.78); }
+  50% { transform:translateX(-50%) scale(.53); }
+  61% { transform:translateX(-50%) scale(.3); }
+  72%, 100% { opacity:0; transform:translateX(-50%) scale(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-bedroom.is-eating .pet-bedroom-animal,
+  .pet-bedroom.is-eating .pet-bedroom-sprite { animation:none; }
+}
+
+.game-operation-options { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; border: 0; padding: 0; }
+.game-operation-options legend { margin-bottom: 6px; font-weight: 700; }
+#gameRangeLabel { display: block; margin: 10px 0; }
+
+.falling-answer.catch-star { background:#fff0ab; border-color:#ce9421; color:#84580b; box-shadow:0 0 17px #e6b83d80; }
+
+.game-level-tally {
+  max-width: 24rem;
+  margin: 12px auto;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #f0ebfb;
+  color: #473664;
+  text-align: left;
+}
+.game-level-tally h3 { margin: 0 0 5px; font-size: 1rem; }
+.game-level-tally dl { margin: 0; }
+.game-level-tally dl div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; }
+.game-level-tally dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.game-level-total { border-top: 1px solid #c9badd; font-weight: 750; }

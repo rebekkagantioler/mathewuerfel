@@ -18,7 +18,8 @@ function makeDuelCourse(layout=0){
   points.push(corners.at(-1));
   let length=0;
   const segments=points.slice(1).map((b,i)=>{const a=points[i],distance=Math.hypot(b.x-a.x,b.y-a.y);const segment={a,b,distance,start:length};length+=distance;return segment});
-  return {points,segments,length,gates:Array.from({length:10},(_,i)=>(i+1)*length/11)};
+  const loops=layout===3?[{start:125,end:275},{start:1750,end:1935}]:[];
+  return {points,segments,length,loops,gates:Array.from({length:10},(_,i)=>(i+1)*length/11)};
 }
 let selectedDuelRoute='meadow';
 let DUEL_COURSE=makeDuelCourse();
@@ -39,13 +40,32 @@ function projectDuelPosition(x,y){
   }
   return nearest;
 }
-function makeDuelTasks(rows){
-  const pool=[],seen=new Set();
-  for(const a of rows)for(let b=1;b<=10;b++){
-    const key=[a,b].sort((x,y)=>x-y).join('×');
-    if(!seen.has(key)){seen.add(key);pool.push({a,b})}
+function makeDuelTasks(rows,settings={operations:['*'],limit:20}){
+  const pools=new Map();
+  for(const operation of settings.operations){
+    const pool=[];
+    if(operation==='*'||operation==='/'){
+      const seen=new Set();
+      for(const row of rows)for(let factor=1;factor<=10;factor++){
+        if(operation==='/')pool.push({a:row*factor,b:row,operation,result:factor});
+        else{
+          const key=[row,factor].sort((a,b)=>a-b).join('×');
+          if(!seen.has(key)){seen.add(key);pool.push({a:row,b:factor,operation,result:row*factor});}
+        }
+      }
+    }else{
+      const limit=adaptiveGameLimit(getProfile(),operation,settings.limit);
+      for(let total=3;total<=limit;total++)for(let part=1;part<total;part++){
+        if(operation==='-'||part<=total-part){
+          pool.push(operation==='+'?{a:total-part,b:part,operation,result:total}:{a:total,b:part,operation,result:total-part});
+        }
+      }
+    }
+    pools.set(operation,shuffled(pool));
   }
-  return shuffled(pool).slice(0,10);
+  const order=shuffled([...settings.operations]);
+  const tasks=Array.from({length:10},(_,index)=>pools.get(order[index%order.length]).pop());
+  return shuffled(tasks);
 }
 function makeDuelTaskOrders(tasks){
   const second=[...tasks];
@@ -73,15 +93,15 @@ function stopDuel(){
 function clearDuelControls(){
   duelState.players.forEach(player=>{player.controls={up:new Set(),down:new Set(),left:new Set(),right:new Set()};player.speed=0});
 }
-function startDuel(){if(requestRows('duel',beginDuel))return;beginDuel()}
+function startDuel(){if(requestRows('duel',beginDuel,null,true))return;beginDuel()}
 function beginDuel(){
   stopDuel();
   duelRoute=RACE_ROUTES.find(route=>route.id===selectedDuelRoute&&(teacherPreview||route.level<=getRewardLevel(getProfile())))||RACE_ROUTES[0];
   DUEL_COURSE=makeDuelCourse(duelRoute.layout);DUEL_LANDSCAPE=makeDuelLandscape();
   document.querySelector('#duelScreen .duel-header strong').textContent=`${duelRoute.icon} ${duelRoute.name}`;
-  duelState.tasks=makeDuelTasks(activeRows);
+  duelState.tasks=makeDuelTasks(activeRows,getGameSettings('duel'));
   const orders=makeDuelTaskOrders(duelState.tasks);
-  duelState.players=[0,1].map(index=>({tasks:orders[index],step:0,answer:'',phase:'driving',x:130,y:1180,heading:0,speed:0,progress:0,controls:{up:new Set(),down:new Set(),left:new Set(),right:new Set()},feedback:'Gas halten und selbst durch die Kurven lenken.'}));
+  duelState.players=[0,1].map(index=>({tasks:orders[index],step:0,answer:'',phase:'driving',x:130,y:1180,heading:0,speed:0,progress:0,loopsDone:new Set(),loop:null,controls:{up:new Set(),down:new Set(),left:new Set(),right:new Set()},feedback:'Gas halten und selbst durch die Kurven lenken.'}));
   duelState.running=true;duelState.lastTime=0;
   document.querySelector('#duelResult').classList.add('hidden');
   const container=document.querySelector('#duelPlayers');container.replaceChildren();
@@ -134,15 +154,31 @@ function renderDuelPlayer(index){
   panel.querySelector('.duel-question').classList.toggle('hidden',!atGate);
   // Do not reveal the next multiplication until the car reaches its gate.
   const task=atGate?player.tasks[player.step]:null;
-  panel.querySelector('.duel-task').textContent=task?`${task.a} × ${task.b} =`:'';
+  panel.querySelector('.duel-task').textContent=task?`${task.a} ${GAME_OPERATION_SYMBOLS[task.operation]} ${task.b} =`:'';
   panel.querySelector('.duel-answer').textContent=atGate?(player.answer||'?'):'';
   panel.querySelector('.duel-feedback').textContent=player.feedback;
   panel.querySelectorAll('.duel-keypad button').forEach(button=>button.disabled=!duelState.running||!atGate);
   panel.querySelectorAll('[data-drive]').forEach(button=>button.disabled=!duelState.running||atGate);
 }
+function driveDuelLoop(player,index,dt,gas){
+  if(gas<=0){player.speed=0;return;}
+  player.speed=Math.min(DUEL_SPEED,player.speed+240*dt);
+  const ride=player.loop;
+  ride.fraction=Math.min(1,ride.fraction+player.speed*dt/365);
+  const distance=ride.section.start+(ride.section.end-ride.section.start)*ride.fraction;
+  const point=duelCoursePoint(distance);
+  Object.assign(player,{x:point.x,y:point.y,heading:point.angle,progress:distance});
+  if(ride.fraction===1){
+    player.loopsDone.add(ride.section);
+    player.loop=null;
+    player.feedback='Looping geschafft! Weiter zur nächsten Schranke.';
+    renderDuelPlayer(index);
+  }
+}
 function updateDuelPlayer(index,dt){
   const player=duelState.players[index];if(!duelState.running||player.phase!=='driving')return;
   const controls=player.controls,gas=Number(controls.up.size>0)-Number(controls.down.size>0),steer=Number(controls.right.size>0)-Number(controls.left.size>0);
+  if(player.loop){driveDuelLoop(player,index,dt,gas);return;}
   // Releasing the gas stops the car immediately; solving a gate never supplies motion.
   player.speed=gas>0?Math.min(DUEL_SPEED,player.speed+240*dt):gas<0?Math.max(-85,player.speed-240*dt):0;
   if(!player.speed)return;
@@ -152,6 +188,23 @@ function updateDuelPlayer(index,dt){
   const projected=projectDuelPosition(x,y);
   // The countryside is drivable, with slower traction and a bounded map.
   if(x<40||x>850||y<30||y>1270){player.speed=0;player.heading=heading;return}
+  const nextLoop=DUEL_COURSE.loops.find(section=>!player.loopsDone.has(section));
+  if(nextLoop&&projected.progress>=nextLoop.start){
+    const entrance=duelCoursePoint(nextLoop.start);
+    const onApproach=player.progress<nextLoop.start+12&&Math.hypot(x-entrance.x,y-entrance.y)<DUEL_ROAD_WIDTH/2;
+    if(gas>0&&onApproach&&Math.cos(heading-entrance.angle)>.35){
+      player.loop={section:nextLoop,fraction:0};
+      Object.assign(player,{x:entrance.x,y:entrance.y,heading:entrance.angle,progress:nextLoop.start});
+      player.feedback='Looping! Halte Gas, bis du wieder auf der Straße bist.';
+      renderDuelPlayer(index);
+      return;
+    }
+    if(projected.progress>nextLoop.start+18){
+      player.speed=0;player.heading=heading;
+      player.feedback='Fahre zuerst durch den Looping. Die Einfahrt ist markiert.';
+      renderDuelPlayer(index);return;
+    }
+  }
   const nextGate=DUEL_COURSE.gates[player.step];
   const gate=nextGate===undefined?null:duelCoursePoint(nextGate);
   const atGate=gate&&Math.hypot(x-gate.x,y-gate.y)<DUEL_ROAD_WIDTH/2;
@@ -165,7 +218,7 @@ function updateDuelPlayer(index,dt){
     const approach=duelCoursePoint(nextGate-28);player.x=approach.x;player.y=approach.y;player.heading=approach.angle;
     player.progress=nextGate-28;player.speed=0;player.phase='question';player.answer='';
     Object.values(player.controls).forEach(control=>control.clear());
-    player.feedback='Schranke erreicht! Löse jetzt deine Malaufgabe.';renderDuelPlayer(index);return;
+    player.feedback='Schranke erreicht! Löse jetzt deine Rechenaufgabe.';renderDuelPlayer(index);return;
   }
   player.x=x;player.y=y;player.heading=heading;player.progress=projected.progress;
   const finish=duelCoursePoint(DUEL_COURSE.length);
@@ -180,7 +233,7 @@ function duelInput(index,key){
   }
   if(!player.answer)return;
   const task=player.tasks[player.step];
-  if(Number(player.answer)!==task.a*task.b){
+  if(Number(player.answer)!==task.result){
     const distance=player.step===0?0:DUEL_COURSE.gates[player.step-1]+30;
     const previous=duelCoursePoint(distance);
     player.x=previous.x;player.y=previous.y;player.heading=previous.angle;player.progress=distance;
@@ -219,6 +272,7 @@ function drawDuelCourse(player,index){
   if(canvas.width!==Math.round(width*ratio)||canvas.height!==Math.round(height*ratio)){canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio)}
   const ctx=canvas.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);
   ctx.fillStyle=duelRoute.ground;ctx.fillRect(0,0,width,height);
+  if(player.loop){drawDuelLoop(ctx,width,height,player.loop.fraction,index);return;}
   const zoom=Math.max(.5,Math.min(1.15,width/380));
   ctx.save();ctx.translate(width/2,height/2);ctx.scale(zoom,zoom);ctx.translate(-player.x-Math.cos(player.heading)*65,-player.y-Math.sin(player.heading)*65);
   const cameraX=player.x+Math.cos(player.heading)*65,cameraY=player.y+Math.sin(player.heading)*65;
@@ -250,6 +304,17 @@ function drawDuelCourse(player,index){
   ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();DUEL_COURSE.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
   ctx.strokeStyle='#f7edce';ctx.lineWidth=DUEL_ROAD_WIDTH+10;ctx.stroke();ctx.strokeStyle=duelRoute.road;ctx.lineWidth=DUEL_ROAD_WIDTH;ctx.stroke();
   ctx.strokeStyle='#f5f0cf';ctx.lineWidth=3;ctx.setLineDash([17,19]);ctx.stroke();ctx.setLineDash([]);
+  for(const section of DUEL_COURSE.loops){
+    const entry=duelCoursePoint(section.start);
+    ctx.save();ctx.translate(entry.x,entry.y);ctx.rotate(entry.angle);
+    ctx.fillStyle='#ffda78';ctx.fillRect(0,-DUEL_ROAD_WIDTH/2+3,section.end-section.start,5);
+    ctx.fillRect(0,DUEL_ROAD_WIDTH/2-8,section.end-section.start,5);
+    if(!player.loopsDone.has(section)){
+      ctx.fillStyle='#fff9de';ctx.font='bold 18px sans-serif';ctx.textAlign='center';
+      ctx.fillText('↻ LOOPING',20,-DUEL_ROAD_WIDTH/2-11);
+    }
+    ctx.restore();
+  }
   DUEL_COURSE.gates.forEach((distance,i)=>{
     const gate=duelCoursePoint(distance);ctx.save();ctx.translate(gate.x,gate.y);ctx.rotate(gate.angle);
     ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText(String(i+1),-9,-DUEL_ROAD_WIDTH/2-14);
@@ -261,18 +326,46 @@ function drawDuelCourse(player,index){
   const finish=duelCoursePoint(DUEL_COURSE.length-12);ctx.save();ctx.translate(finish.x,finish.y);ctx.rotate(finish.angle);
   for(let x=-9;x<10;x+=9)for(let y=-45;y<45;y+=9){ctx.fillStyle=((x+9)/9+(y+45)/9)%2?'#fff':'#27333c';ctx.fillRect(x,y,9,9)}ctx.restore();
   ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.heading);
+  drawDuelCar(ctx,index);
+  ctx.restore();ctx.restore();
+  // A complete-course inset shows bends, remaining gates and the finish.
+  const mapWidth=Math.min(72,width*.25),mapHeight=mapWidth*1.38,scale=mapWidth/900;
+  ctx.save();ctx.translate(width-mapWidth-7,7);ctx.fillStyle='#f5faeddf';ctx.fillRect(0,0,mapWidth,mapHeight);
+  ctx.scale(scale,scale);ctx.lineWidth=26;ctx.strokeStyle='#728272';ctx.beginPath();DUEL_COURSE.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+  ctx.fillStyle=index===0?'#c52b32':'#1761cf';ctx.beginPath();ctx.arc(player.x,player.y,30,0,Math.PI*2);ctx.fill();ctx.fillStyle='#223343';ctx.fillRect(680,60,60,35);ctx.restore();
+}
+
+function drawDuelCar(ctx,index){
   ctx.fillStyle='#223343';for(const x of [-13,8])for(const y of [-16,10])ctx.fillRect(x,y,10,6);
   const paint=equippedReward(CAR_PAINTS,'carPaint','classic');
   ctx.fillStyle=paint.id==='classic'?(index===0?'#ed6158':'#509cfa'):paint.color;ctx.beginPath();ctx.roundRect(-23,-12,46,24,7);ctx.fill();
   const pattern=equippedReward(CAR_PATTERNS,'carPattern','plain').id;
   if(pattern==='stripes'){ctx.fillStyle='#fff7df';ctx.fillRect(-21,-6,41,3);ctx.fillRect(-21,3,41,3)}
   if(pattern==='dots'){ctx.fillStyle='#fff7df';for(const [x,y] of [[-17,-6],[-14,6],[14,-5],[13,6]]){ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill()}}
-  ctx.fillStyle='#d7f3ff';ctx.fillRect(0,-9,10,18);ctx.fillStyle='#293c51';ctx.fillRect(-12,-8,10,16);ctx.fillStyle='#fff6b7';ctx.fillRect(17,-10,4,5);ctx.fillRect(17,5,4,5);ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText(String(index+1),-7,4);ctx.restore();ctx.restore();
-  // A complete-course inset shows bends, remaining gates and the finish.
-  const mapWidth=Math.min(72,width*.25),mapHeight=mapWidth*1.38,scale=mapWidth/900;
-  ctx.save();ctx.translate(width-mapWidth-7,7);ctx.fillStyle='#f5faeddf';ctx.fillRect(0,0,mapWidth,mapHeight);
-  ctx.scale(scale,scale);ctx.lineWidth=26;ctx.strokeStyle='#728272';ctx.beginPath();DUEL_COURSE.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
-  ctx.fillStyle=index===0?'#c52b32':'#1761cf';ctx.beginPath();ctx.arc(player.x,player.y,30,0,Math.PI*2);ctx.fill();ctx.fillStyle='#223343';ctx.fillRect(680,60,60,35);ctx.restore();
+  ctx.fillStyle='#d7f3ff';ctx.fillRect(0,-9,10,18);ctx.fillStyle='#293c51';ctx.fillRect(-12,-8,10,16);ctx.fillStyle='#fff6b7';ctx.fillRect(17,-10,4,5);ctx.fillRect(17,5,4,5);ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText(String(index+1),-7,4);
+}
+
+function drawDuelLoop(ctx,width,height,fraction,index){
+  const sky=ctx.createLinearGradient(0,0,0,height);
+  sky.addColorStop(0,'#a8def1');sky.addColorStop(1,'#e4f6ed');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+  const ground=height*.83,radius=Math.min(width*.24,height*.29);
+  ctx.fillStyle='#a9d8a9';ctx.fillRect(0,ground+12,width,height);
+  const position=t=>{
+    const angle=t*Math.PI*2;
+    return {x:width/2+radius*Math.sin(angle)+radius*.55*(t-.5),y:ground-radius*(1-Math.cos(angle)),
+      angle:Math.atan2(-Math.PI*2*Math.sin(angle),Math.PI*2*Math.cos(angle)+.55)};
+  };
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(0,ground);
+  for(let i=0;i<=100;i++){const point=position(i/100);ctx.lineTo(point.x,point.y);}
+  ctx.lineTo(width,ground);
+  ctx.strokeStyle='#4b3b64';ctx.lineWidth=17;ctx.stroke();
+  ctx.strokeStyle='#ffda78';ctx.lineWidth=10;ctx.stroke();
+  const car=position(fraction);
+  ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.angle);ctx.scale(.7,.7);drawDuelCar(ctx,index);ctx.restore();
+  ctx.fillStyle='#30244c';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+  ctx.fillText(`Looping · ${Math.round(fraction*100)} %`,width/2,20);
 }
 
 // Canvas scenery keeps every world crisp at tablet resolution, without emoji fonts.

@@ -5,6 +5,7 @@ const STORY_TEMPLATES = [
   [1,'beete',s=>`Im Schulgarten gibt es ${s.a} Beete. In jedem wachsen ${s.b} Sonnenblumen. Wie viele Sonnenblumen sind es?`,s=>[`${s.a}*${s.b}`]],
   [1,'karten',s=>`${s.a*s.b} Spielkarten werden gleichmäßig an ${s.a} Kinder verteilt. Wie viele Karten erhält jedes Kind?`,s=>[`${s.a*s.b}/${s.a}`]],
   [1,'wanderung',s=>`Eine Wanderung ist ${s.a+s.b} Kilometer lang. Ihr seid schon ${s.a} Kilometer gegangen. Wie viele Kilometer fehlen noch?`,s=>[`${s.a+s.b}-${s.a}`]],
+  [1,'brezeltueten',s=>`In der Bäckerei liegen ${s.a} Tüten bereit. In jeder Tüte sind ${s.b} Brezeln. Wie viele Brezeln sind es zusammen?`,s=>[`${s.a}*${s.b}`]],
   [1,'perlen',s=>`Für ein Armband brauchst du ${s.b} Perlen. Du bastelst ${s.a} gleiche Armbänder. Wie viele Perlen brauchst du?`,s=>[`${s.a}*${s.b}`]],
   [1,'tiere',s=>`Auf dem Bauernhof leben ${s.a} Hühner und ${s.b} Enten. Wie viele Vögel sind das zusammen?`,s=>[`${s.a}+${s.b}`]],
   [1,'teams',s=>`${s.a*s.b} Kinder bilden Teams mit jeweils ${s.b} Kindern. Wie viele Teams entstehen?`,s=>[`${s.a*s.b}/${s.b}`]],
@@ -49,3 +50,78 @@ const STORY_TEMPLATES = [
   [3,'pflanzaktion',s=>`${s.a} Klassen pflanzen je ${s.b} Blumen. ${s.c} Blumen kommen zusätzlich vom Gärtner. Alles wird gleichmäßig auf ${s.d} Beete verteilt. Wie viele Blumen wachsen in jedem Beet?`,s=>[`${s.a}*${s.b}`,`${s.a*s.b}+${s.c}`,`${s.a*s.b+s.c}/${s.d}`]],
   [3,'kunstprojekt',s=>`Für ein Kunstprojekt werden ${s.a} Packungen mit je ${s.b} Perlen gekauft. ${s.c} Perlen werden für ein Bild gebraucht. Aus dem Rest entstehen ${s.d} gleiche Ketten. Wie viele Perlen bekommt jede Kette?`,s=>[`${s.a}*${s.b}`,`${s.a*s.b}-${s.c}`,`${s.a*s.b-s.c}/${s.d}`]],
 ].map(([tier,id,text,steps])=>({tier,id,text,steps}));
+
+
+// Picture descriptions follow the order of the quantities in each story text.
+// Use only stated quantities, so the picture can help without displaying the calculation.
+const STORY_GROUP_PICTURES = {
+  beete: ['Beet', '🌻', 'Sonnenblumen'],
+  brezeltueten: ['Tüte', '🥨', 'Brezeln'],
+  perlen: ['Armband', '🔵', 'Perlen', 1, 0],
+  sitzplaetze: ['Reihe', '🪑', 'Stühle'],
+  rennen: ['Runde', '▰', 'Meter', 1, 0],
+  basteln: ['Kind', '⭐', 'Papiersterne'],
+  muffins: ['Blech', '🧁', 'Muffins'],
+  eintritt: ['Kind', '€', 'Euro für Eintritt und Fahrt', 2, [0,1]],
+  bibliothek: ['Karton', '📘', 'Bücher'],
+  tierfutter: ['Kaninchen', '🟠', 'Futterstücke morgens und abends', 0, [1,2]],
+  punkte: ['Spiel', '●', 'Punkte'],
+  taschengeld: ['Woche', '€', 'Euro'],
+  baender: ['Geschenk', '▰', 'Zentimeter Band'],
+  vergleich: ['Packung von Nora', '🃏', 'Karten'],
+  ferienlager: ['Hütte', '🧒', 'Kinder'],
+  theater: ['Reihe', '💺', 'Plätze'],
+  werkstatt: ['Kiste', '🪵', 'Bretter'],
+  schulfest: ['Klasse', '💌', 'Karten'],
+  picknick: ['Kiste', '🧃', 'Saftpackungen'],
+  leseprojekt: ['Kind', '📄', 'Seiten am Tag'],
+  schwimmbad: ['Gruppe', '🧒', 'Kinder'],
+  futterplan: ['Katze', '🥣', 'Futterportionen pro Tag'],
+  sportlager: ['Kiste', '⚽', 'Bälle'],
+  reisebudget: ['Kind', '€', 'Euro'],
+  buechertausch: ['Klasse', '📘', 'Bücher'],
+  bauprojekt: ['Kind', '▰', 'kleine Türme'],
+  apfelsaft: ['Kiste', '🧃', 'Flaschen Apfelsaft'],
+  spendenlauf: ['Kind', '🏁', 'Runden'],
+  pflanzaktion: ['Klasse', '🌷', 'Blumen'],
+  kunstprojekt: ['Packung', '🔵', 'Perlen']
+};
+
+const STORY_QUANTITY_PICTURES = {
+  buecher: [['Im Regal','📘','Bücher'],['Dazugestellt','📗','Bücher']],
+  bus: [['Zu Beginn im Bus','🧍','Menschen'],['Steigen aus','🧍','Menschen']],
+  karten: [['Zum Verteilen','🃏','Spielkarten'],['Kinder','🧒','Kinder']],
+  wanderung: [['Gesamter Weg','▰','Kilometer'],['Schon gelaufen','▰','Kilometer']],
+  tiere: [['Hühner','🐔','Hühner'],['Enten','🦆','Enten']],
+  teams: [['Alle Kinder','🧒','Kinder'],['Je Team','🧒','Kinder']],
+  stickers: [['Sticker am Anfang','⭐','Sticker'],['Verschenkte Sticker','⭐','Sticker']],
+  seil: [['Ganzes Seil','▰','Meter'],['Gleich lange Stücke','➰','Seilstücke']],
+  sparen: [['Schon gespart','€','Euro'],['Zum Geburtstag','€','Euro']],
+  puzzle: [['Alle Puzzleteile','🧩','Teile'],['Schon gelegt','🧩','Teile']],
+  kekse: [['Zum Einpacken','🍪','Kekse'],['In einer Tüte','🍪','Kekse']],
+  ausflug: [['Erste Klasse','🧒','Kinder'],['Andere Klasse','🧒','Kinder']],
+  murmelbeutel: [['Bens Murmeln','🔵','Murmeln'],['Gefunden','🟢','Murmeln'],['Gleiche Beutel','👜','Beutel']],
+  zug: [['Zu Beginn im Zug','🧍','Menschen'],['Steigen aus','🧍','Menschen'],['Steigen ein','🧍','Menschen']],
+  sammeln: [['Ellas Kastanien','🌰','Kastanien'],['Sams Kastanien','🌰','Kastanien'],['Je Haufen','🌰','Kastanien']],
+  wasser: [['Im Fass','💧','Liter'],['Zum Gießen','💧','Liter'],['Je Eimer','💧','Liter']],
+  sportfest: [['Alle Kinder','🧒','Kinder'],['Gleich große Teams','🚩','Teams'],['Erwachsene je Team','🧍','Erwachsene']],
+  trinkflaschen: [['Alle Flaschen','🧴','Flaschen'],['Teams','🚩','Teams'],['Leer je Team','🧴','Flaschen']]
+};
+
+function storyPictureGroups(task){
+  const numbers=task.numbers;
+  if(task.id==='garten'){
+    return [
+      {label:'Reihe mit Karotten',icon:'🥕',unit:'Karotten',groups:numbers[0],parts:[numbers[1]]},
+      {label:'Reihe mit Radieschen',icon:'🔴',unit:'Radieschen',groups:numbers[2],parts:[numbers[3]]}
+    ];
+  }
+  const picture=STORY_GROUP_PICTURES[task.id];
+  if(!picture){
+    return (STORY_QUANTITY_PICTURES[task.id]||[]).map(([label,icon,unit],index)=>({
+      label,icon,unit,groups:1,parts:[numbers[index]],numbered:false
+    }));
+  }
+  const [label,icon,unit,countIndex=0,partIndices=1]=picture;
+  return [{label,icon,unit,groups:numbers[countIndex],parts:[partIndices].flat().map(index=>numbers[index])}];
+}

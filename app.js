@@ -53,6 +53,7 @@ const RACE_ROUTES=[
   {id:'snow',name:'Schneepass',icon:'🏔️',layout:2,ground:'#e0edf5',road:'#8495ad'},
   {id:'volcano',name:'Vulkanroute',icon:'🌋',layout:0,ground:'#69505b',road:'#a17463'},
   {id:'moon',name:'Mondparcours',icon:'🌕',layout:2,ground:'#9b96b3',road:'#55516f'},
+  {id:'loop-park',name:'Looping-Park',icon:'🎢',level:1,layout:3,ground:'#a9d8a9',road:'#665883'},
 ];
 // One reward at each shared level. The order is also the roadmap.
 const REWARD_ORDER=[
@@ -101,6 +102,7 @@ const screens = {
   race:document.querySelector('#raceScreen'),raceFinish:document.querySelector('#raceFinishScreen'),
   kingTower:document.querySelector('#kingTowerScreen'),kingTowerFinish:document.querySelector('#kingTowerFinishScreen'),
   neighbor:document.querySelector('#neighborScreen'),neighborFinish:document.querySelector('#neighborFinishScreen'),
+  doublePracticeStart:document.querySelector('#doublePracticeStartScreen'),
   doublePractice:document.querySelector('#doublePracticeScreen'),
   doubleChain:document.querySelector('#doubleChainScreen'),doubleChainFinish:document.querySelector('#doubleChainFinishScreen'),
 };
@@ -242,9 +244,9 @@ function addGlobalHomeButtons(){
 }
 
 function openGamesCategory(category) {
-  const copy={mal:['Mal & Geteilt','Rechnen, verstehen und spielen'],zahlen:['Große Zahlen','Stellenwerte bauen und Zahlensprünge entdecken'],alltag:['Rechnen im Alltag','Finde die passende Rechenart in Geschichten']}[category];
+  const copy={play:['Spiele','Wähle ein Spiel und dann deine Rechenarten'],mal:['Mal & Geteilt','Rechnen, verstehen und spielen'],zahlen:['Große Zahlen','Stellenwerte bauen und Zahlensprünge entdecken'],alltag:['Rechnen im Alltag','Finde die passende Rechenart in Geschichten']}[category];
   document.querySelectorAll('[data-game-category]').forEach(item=>item.classList.toggle('hidden',item.dataset.gameCategory!==category));
-  elements.gamesEyebrow.textContent='Mathe trainieren';elements.gamesTitle.textContent=copy[0];elements.gamesDescription.textContent=copy[1];showScreen('games');
+  elements.gamesEyebrow.textContent=category==='play'?'Mit Mathe spielen':'Mathe trainieren';elements.gamesTitle.textContent=copy[0];elements.gamesDescription.textContent=copy[1];showScreen('games');
 }
 
 function confirmLeaveGame(destination, stopAction = null) {
@@ -267,15 +269,15 @@ function flashCatchError(message='⚡ Falsch gefangen!'){
 
 function workshopPractice(profile,range,mode){
   if(!profile)return {correct:0,recent:[]};
-  const key=mode==='plus'?'plusPractice':'minusPractice';
+  const key=mode==='times'?'timesPractice':mode==='plus'?'plusPractice':'minusPractice';
   profile[key]||={};
   return profile[key][range]||={correct:0,recent:[]};
 }
 function minusLearning(profile,range){return workshopPractice(profile,range,'minus')}
 function getMinusStage(stats,mode='minus'){
-  if((stats.solved??stats.correct)<10)return 'Einstieg';
+  if((stats.solved??stats.correct)<15)return 'Einstieg';
   const recent=stats.recent.slice(-10);
-  if(stats.correct>=20&&recent.filter(Boolean).length>=8)return mode==='plus'?'Mit Bündeln im Wechsel':'Mit Entbündeln im Wechsel';
+  if(stats.correct>=25&&recent.filter(Boolean).length>=8)return mode==='plus'?'Mit Bündeln im Wechsel':'Mit Entbündeln im Wechsel';
   return 'Mehr Stellen';
 }
 function makeWorkshopTask(profile,range,mode,question){
@@ -316,7 +318,7 @@ function makeWorkshopTask(profile,range,mode,question){
   return {a:digits.reduce((sum,digit,index)=>sum+digit*powers[index],0),b};
 }
 function makeMinusTask(profile,range,question){return makeWorkshopTask(profile,range,'minus',question)}
-function isArithmeticWorkshop(mode){return mode==='minus'||mode==='plus'}
+function isArithmeticWorkshop(mode){return mode==='minus'||mode==='plus'||mode==='times'}
 function startConceptGame(operation){
   if(operation==='*'&&requestRows('concept',()=>startConceptGame(operation)))return;conceptState={operation,question:0,score:0,a:3,b:2,result:5,step:0,answer:'',remainderAnswer:'',activeAnswerField:'quotient',hasRemainder:false,remainder:0,locked:false,retry:0,faded:false};elements.conceptScore.textContent='0';showScreen('concept');nextConceptQuestion()}
 function nextConceptQuestion(){
@@ -537,14 +539,14 @@ function finishNumberLineGame(){elements.numberLineFinalScore.textContent=number
 const PLACE_VALUES=[1000,100,10,1],PLACE_NAMES=['Tausender','Hunderter','Zehner','Einer'],PLACE_SHORT=['T','H','Z','E'];
 function openPlaceValueWorkshop(){showScreen('placeValueStart')}
 function startPlaceValueGame(mode){
-  if(mode==='plus')elements.placeValueHouses.before(elements.placeValueTray);
+  if(mode==='plus'||mode==='times')elements.placeValueHouses.before(elements.placeValueTray);
   else elements.placeValueHouses.after(elements.placeValueTray);
-  placeValueState={mode,range:Number(document.getElementById('minusRange').value),question:0,score:0,target:0,counts:[0,0,0,0],initial:[],positions:[[],[],[],[]],tradeIndex:3,secondNumber:0,startValue:0,locked:false};elements.placeValueScore.textContent='0';elements.placeValueModeTitle.textContent=mode==='build'?'Zahl bauen':mode==='trade'?'Tausch-Challenge':mode==='plus'?'Plus-Werkstatt':'Minus-Werkstatt';showScreen('placeValue');nextPlaceValueQuestion()}
+  placeValueState={mode,range:Number(document.getElementById('minusRange').value),question:0,score:0,target:0,counts:[0,0,0,0],initial:[],positions:[[],[],[],[]],tradeIndex:3,secondNumber:0,startValue:0,locked:false};elements.placeValueScore.textContent='0';elements.placeValueModeTitle.textContent=mode==='build'?'Zahl bauen':mode==='trade'?'Tausch-Challenge':mode==='plus'?'Plus-Werkstatt':mode==='times'?'Mal-Werkstatt':'Minus-Werkstatt';showScreen('placeValue');nextPlaceValueQuestion()}
 function nextPlaceValueQuestion(){
   if(placeValueState.question>=6)return finishPlaceValueGame();
-  const s=placeValueState;s.locked=false;s.comparing=false;s.workshopSlots=[];s.answer='';
+  const s=placeValueState;s.locked=false;s.comparing=false;s.workshopSlots=[];s.answer='';s.firstAnswerRecorded=false;
   const minusStage=document.getElementById('minusStage');
-  minusStage.classList.toggle('hidden',!isArithmeticWorkshop(s.mode));
+  minusStage.classList.toggle('hidden',!isArithmeticWorkshop(s.mode)||s.mode==='times');
   if(s.mode==='build'){
     s.target=randomInt(12,9999);s.counts=[0,0,0,0];s.initial=[0,0,0,0];s.positions=[[],[],[],[]];
     const digits=[Math.floor(s.target/1000)%10,Math.floor(s.target/100)%10,Math.floor(s.target/10)%10,s.target%10];
@@ -556,6 +558,12 @@ function nextPlaceValueQuestion(){
     s.goalCounts=[Math.floor(s.target/1000),Math.floor(s.target/100)%10,Math.floor(s.target/10)%10,s.target%10];
     elements.placeValueInstruction.textContent='Bündle immer zehn gleiche Punkte zu einem größeren. Am Ende sollen in jedem Haus höchstens neun Punkte liegen.';
     elements.placeValueTask.textContent=`Bündle ${formatNumber(s.target)}.`;
+  }else if(s.mode==='times'){
+    s.multiplier=randomInt(2,10);s.secondNumber=randomInt(2,10);
+    s.target=s.multiplier*s.secondNumber;s.remainingGroups=s.multiplier;
+    s.counts=[0,0,0,0];s.initial=[...s.counts];s.allowMentalFinish=false;
+    elements.placeValueTask.textContent=`${s.multiplier} × ${s.secondNumber} = ?`;
+    elements.placeValueInstruction.textContent='Gib dein Ergebnis ein oder öffne die Würfelhäuser als Hilfe.';
   }else{
     const profile=getProfile();
     const plus=s.mode==='plus';
@@ -563,8 +571,8 @@ function nextPlaceValueQuestion(){
     const stage=getMinusStage(stats,s.mode);
     const solved=stats.solved??stats.correct;
     const correctRecent=stats.recent.slice(-10).filter(Boolean).length;
-    const progress=stage==='Einstieg' ? `${solved} von 10 Aufgaben gelöst`
-      : stage==='Mehr Stellen' ? `${Math.min(20,stats.correct)} von 20 richtigen ersten Antworten · zuletzt ${correctRecent} von 10 richtig (8 nötig)` : '';
+    const progress=stage==='Einstieg' ? `${solved} von 15 Aufgaben gelöst`
+      : stage==='Mehr Stellen' ? `${Math.min(25,stats.correct)} von 25 richtigen ersten Antworten · zuletzt ${correctRecent} von 10 richtig (8 nötig)` : '';
     minusStage.textContent=[`Bis ${formatNumber(s.range)}`,stage,progress].filter(Boolean).join(' · ');
     let task=makeWorkshopTask(profile,s.range,s.mode,s.question);
     for(let retry=0;retry<12&&task.a===s.startValue&&task.b===s.secondNumber;retry++){
@@ -577,7 +585,7 @@ function nextPlaceValueQuestion(){
     }
     s.counts=PLACE_VALUES.map(unit=>Math.floor(task.a/unit)%10);s.initial=[...s.counts];
     s.allowMentalFinish=!plus&&stats.tryWithoutHouses===true;
-    elements.placeValueInstruction.textContent='Gib zuerst dein Ergebnis ein. Danach kannst du es mit den Würfelhäusern vergleichen.';
+    elements.placeValueInstruction.textContent=plus?'Gib dein Ergebnis ein oder öffne die Würfelhäuser als Hilfe.':'Gib zuerst dein Ergebnis ein. Danach kannst du es mit den Würfelhäusern vergleichen.';
     elements.placeValueTask.textContent=`${formatNumber(s.startValue)} ${plus?'+':'−'} ${formatNumber(s.secondNumber)} = ?`;
 
   }
@@ -682,14 +690,16 @@ function renderWorkshopAnswer(){
   const s=placeValueState,arithmetic=isArithmeticWorkshop(s.mode);
   const comparing=arithmetic&&s.comparing;
   document.getElementById('minusAnswerArea').classList.toggle('hidden',!arithmetic);
-  document.getElementById('minusAnswerKeys').classList.toggle('hidden',comparing);
-  document.getElementById('placeMinusContinue').classList.toggle('hidden',!comparing||!s.allowMentalFinish||Number(s.answer)!==s.target||s.locked);
-  for(const element of [elements.placeValueHouses,elements.placeValueActions,elements.placeValueReading])element.classList.toggle('hidden',arithmetic&&!comparing);
+  document.getElementById('minusAnswerKeys').classList.toggle('hidden',s.locked||(comparing&&s.firstAnswerRecorded&&Number(s.answer)===s.target));
+  document.getElementById('placeArithmeticHelp').classList.toggle('hidden',s.mode==='minus'||!arithmetic||comparing||s.locked);
+  document.getElementById('placeMinusContinue').classList.toggle('hidden',!comparing||!s.allowMentalFinish||Number(s.firstAnswer)!==s.target||s.locked);
+  for(const element of [elements.placeValueHouses,elements.placeValueActions])element.classList.toggle('hidden',arithmetic&&!comparing);
+  elements.placeValueReading.classList.toggle('hidden',arithmetic);
   document.getElementById('minusAnswer').textContent=s.answer?formatNumber(Number(s.answer)):'?';
-  elements.placeValueCheck.textContent=!arithmetic?'Prüfen':s.locked?'Nächste Aufgabe':comparing?'Vergleich prüfen':'Mit Würfelhäusern vergleichen';
+  elements.placeValueCheck.textContent=!arithmetic?'Prüfen':s.locked?'Richtig':comparing?'Vergleich prüfen':s.mode==='minus'?'Mit Würfelhäusern vergleichen':'Prüfen';
 }
 function workshopAnswerInput(key){
-  const s=placeValueState;if(!isArithmeticWorkshop(s.mode)||s.comparing||s.locked)return;
+  const s=placeValueState;if(!isArithmeticWorkshop(s.mode)||s.locked||(s.comparing&&s.firstAnswerRecorded&&Number(s.answer)===s.target))return;
   if(key==='⌫')s.answer=s.answer.slice(0,-1);else if(s.answer.length<5)s.answer+=key;
   renderWorkshopAnswer();
 }
@@ -761,8 +771,26 @@ function renderPlaceValue(){
 function renderPlaceValueTray(){
   elements.placeValueTray.replaceChildren();
   const s=placeValueState;
-  const adding=s.mode==='plus'&&s.comparing&&!s.locked;
+  const adding=(s.mode==='plus'||s.mode==='times')&&s.comparing&&!s.locked;
   elements.placeValueTray.classList.toggle('hidden',s.mode!=='build'&&!adding);
+  if(adding&&s.mode==='times'){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='secondary-button place-plus-add';
+    button.textContent=`Eine Gruppe mit ${s.secondNumber} Punkten dazulegen (${s.remainingGroups} übrig)`;
+    button.disabled=!s.remainingGroups;
+    button.addEventListener('click',()=>{
+      if(s.locked||!s.remainingGroups)return;
+      const slots=getWorkshopSlots(3);
+      for(let point=0;point<s.secondNumber;point++)addWorkshopSlot(slots);
+      s.counts[3]+=s.secondNumber;
+      s.remainingGroups--;
+      renderPlaceValue();
+      (elements.placeValueTray.querySelector('button:enabled')||elements.placeValueCheck).focus();
+    });
+    elements.placeValueTray.append(button);
+    return;
+  }
   if(adding){
     const title=document.createElement('p');
     title.textContent=`Noch dazulegen: ${formatNumber(placeValueNumber(s.remainingAddends))}`;
@@ -841,7 +869,7 @@ function selectPlaceToken(index,ordinal){
 }
 function exchangePlaceSelection(from,amount,to,position){
   const s=placeValueState;if(s.locked||!amount||s.counts[from]<amount)return false;
-  const splitting=to===from+1&&amount===1&&s.mode!=='trade'&&s.mode!=='plus';
+  const splitting=to===from+1&&amount===1&&s.mode!=='trade'&&s.mode!=='plus'&&s.mode!=='times';
   const bundling=to===from-1&&amount===10;
   if(!splitting&&!bundling){
     elements.placeValueFeedback.textContent=s.mode!=='minus'?'Wähle genau zehn gleiche Punkte und bringe sie ins größere Nachbarhaus. Bereits gebündelte Punkte bleiben dort.':'Zum Aufteilen gehört ein Punkt ins nächstkleinere Haus. Zum Bündeln gehören genau zehn gleiche Punkte ins nächstgrößere Haus.';elements.placeValueFeedback.className='feedback wrong';return false;
@@ -856,7 +884,7 @@ function exchangePlaceSelection(from,amount,to,position){
       source[spot]=false;
       destination.push(...Array(10).fill(true));
     }else{
-      const selected=s.mode==='plus'?s.selectedTokens:source.map((filled,index)=>filled?index:-1).filter(index=>index>=0).slice(0,10);
+      const selected=s.mode!=='minus'?s.selectedTokens:source.map((filled,index)=>filled?index:-1).filter(index=>index>=0).slice(0,10);
       if(selected.length!==10||selected.some(index=>!source[index]))return false;
       selected.forEach(index=>{source[index]=false});
       addWorkshopSlot(destination);
@@ -893,30 +921,49 @@ function enablePlaceExchangeDrag(token,index,ordinal){
 }
 function tradePlace(from){return exchangePlaceSelection(from,10,from-1)}
 function untradePlace(from){return exchangePlaceSelection(from,1,from+1)}
+function openWorkshopHouses(){
+  const s=placeValueState;
+  s.comparing=true;
+  elements.placeValueInstruction.textContent=s.mode==='plus'?'Lege die Punkte des zweiten Summanden dazu und bündle zehn gleiche Punkte.'
+    :s.mode==='times'?'Lege die Gruppen nacheinander dazu und bündle zehn Einer zu einem Zehner.'
+    :'Nimm die passenden Punkte weg und vergleiche, was übrig bleibt, mit deinem Ergebnis.';
+  renderPlaceValue();
+}
+
 function checkPlaceValue(){
   const s=placeValueState;
-  if(s.locked){
-    if(isArithmeticWorkshop(s.mode))nextPlaceValueQuestion();
-    return;
-  }
-  if(isArithmeticWorkshop(s.mode)&&!s.comparing){
+  if(s.locked)return;
+  if(isArithmeticWorkshop(s.mode)){
     if(!s.answer){
-      elements.placeValueFeedback.textContent='Gib zuerst dein Ergebnis ein.';
+      elements.placeValueFeedback.textContent='Gib dein Ergebnis ein.';
       elements.placeValueFeedback.className='feedback wrong';
       return;
     }
-    s.comparing=true;
-    recordWorkshopAnswer(Number(s.answer)===s.target);
-    saveProfiles();
-    elements.placeValueInstruction.textContent=s.mode==='plus'?'Lege die Punkte des zweiten Summanden dazu. Bündle, sobald zehn gleiche Punkte zusammenkommen.':'Nimm die passenden Punkte weg und vergleiche, was übrig bleibt, mit deinem Ergebnis.';
-    elements.placeValueFeedback.textContent='';
-    renderPlaceValue();
-    return;
-  }
-  if(s.mode==='plus'&&s.remainingAddends.some(Boolean)){
-    elements.placeValueFeedback.textContent='Lege zuerst alle Punkte des zweiten Summanden dazu.';
-    elements.placeValueFeedback.className='feedback wrong';
-    return;
+    const correct=Number(s.answer)===s.target;
+    if(!s.firstAnswerRecorded){
+      s.firstAnswerRecorded=true;
+      s.firstAnswer=s.answer;
+      recordWorkshopAnswer(!s.comparing&&correct);
+      saveProfiles();
+    }
+    if(!s.comparing){
+      if(s.mode==='minus'){
+        elements.placeValueFeedback.textContent='';
+        openWorkshopHouses();
+        return;
+      }
+      if(correct){completePlaceValue();return}
+    }
+    if(!correct){
+      elements.placeValueFeedback.textContent='Dein Ergebnis stimmt noch nicht. Rechne noch einmal nach oder nutze die Häuser.';
+      elements.placeValueFeedback.className='feedback wrong';
+      return;
+    }
+    if((s.mode==='plus'&&s.remainingAddends.some(Boolean))||(s.mode==='times'&&s.remainingGroups)){
+      elements.placeValueFeedback.textContent='Lege zuerst alle Punkte dazu.';
+      elements.placeValueFeedback.className='feedback wrong';
+      return;
+    }
   }
   const rightValue=placeValueNumber(s.counts)===s.target;
   const correctRepresentation=s.mode==='trade'?s.counts.every((count,index)=>count===s.goalCounts[index]):!isArithmeticWorkshop(s.mode)||s.counts.every(count=>count<10);
@@ -930,8 +977,8 @@ function completePlaceValue(){
   const s=placeValueState;
   s.locked=true;s.score+=1;s.question+=1;elements.placeValueScore.textContent=s.score;
   if(isArithmeticWorkshop(s.mode)){
-    const comparison=Number(s.answer)===s.target?'Dein erstes Ergebnis stimmt!':`Dein erstes Ergebnis war ${formatNumber(Number(s.answer))}.`;
-    elements.placeValueFeedback.textContent=`${formatNumber(s.startValue)} ${s.mode==='plus'?'+':'−'} ${formatNumber(s.secondNumber)} = ${formatNumber(s.target)}. ${comparison}`;
+    const comparison=Number(s.firstAnswer)===s.target?'Dein erstes Ergebnis stimmt!':`Dein erstes Ergebnis war ${formatNumber(Number(s.firstAnswer))}.`;
+    elements.placeValueFeedback.textContent=`${s.mode==='times'?s.multiplier:formatNumber(s.startValue)} ${s.mode==='times'?'×':s.mode==='plus'?'+':'−'} ${formatNumber(s.secondNumber)} = ${formatNumber(s.target)}. ${comparison}`;
     renderWorkshopAnswer();
   }else elements.placeValueFeedback.textContent='Richtig gebaut – jede Stelle hat ihren Wert! ✨';
   elements.placeValueFeedback.className='feedback correct';
@@ -943,7 +990,9 @@ function completePlaceValue(){
     }
     addAreaStars(profile,'stellenwert',1);incrementActivity('placeValue');saveProfiles();renderProfileHeader();
   }
-  if(!isArithmeticWorkshop(s.mode))window.setTimeout(nextPlaceValueQuestion,850);
+  window.setTimeout(()=>{
+    if(placeValueState===s&&!screens.placeValue.classList.contains('hidden'))nextPlaceValueQuestion();
+  },isArithmeticWorkshop(s.mode)?1450:850);
 }
 function resetPlaceValue(){
   const s=placeValueState;
@@ -952,6 +1001,7 @@ function resetPlaceValue(){
   s.counts=[...s.initial];s.workshopSlots=[];s.selectedPlace=null;s.selectedTokens=[];
   if(s.mode==='build')s.positions=[[],[],[],[]];
   if(s.mode==='plus')s.remainingAddends=[...s.initialAddends];
+  if(s.mode==='times')s.remainingGroups=s.multiplier;
   elements.placeValueFeedback.textContent='Noch einmal von vorne.';
   elements.placeValueFeedback.className='feedback';renderPlaceValue();
 }
@@ -962,12 +1012,63 @@ function renderFamilyChoices(){elements.familyGrid.replaceChildren();familyState
 function chooseFamilyPath(index){const s=familyState;if(s.locked||s.selected.includes(index))return;s.selected.push(index);renderFamilyChoices();if(s.selected.length<2)return;const correct=s.selected.every(choiceIndex=>s.choices[choiceIndex].correct);if(correct){s.locked=true;s.score+=1;s.question+=1;elements.familyPairs.textContent=`${s.score}/6`;elements.familyFeedback.textContent='Genau, diese beiden Wege gehören zusammen! ✨';elements.familyFeedback.className='feedback correct';const profile=getProfile();if(profile&&!teacherPreview){addAreaStars(profile,'mal',1);addAreaStars(profile,'geteilt',1);incrementActivity('family');saveProfiles();renderProfileHeader()}window.setTimeout(nextFamilyQuestion,850)}else{s.locked=true;elements.familyFeedback.textContent='Schau noch einmal: Beide Karten müssen genau dieselbe Rechengeschichte beschreiben.';elements.familyFeedback.className='feedback wrong';window.setTimeout(()=>{s.selected=[];s.locked=false;renderFamilyChoices()},1100)}}
 function finishFamilyGame(){elements.familyFinishText.textContent=familyState.mode==='exact'?`${familyState.score} von 6 Rechenfamilien ohne Rest verbunden.`:`${familyState.score} von 6 Rechenwege mit Rest richtig verbunden.`;showScreen('familyFinish');maybeShowLevelUp()}
 
+const GAME_OPERATION_SYMBOLS={'+':'+','-':'−','*':'×','/':'÷'};
+const GAME_OPERATION_DEFAULTS={duel:['*'],catch:['*'],pipe:['*','/'],race:['*','/']};
+const gameSettings=new Map();
+
+function getGameSettings(key){
+  const settings=gameSettings.get(key);
+  return {operations:[...(settings?.operations||GAME_OPERATION_DEFAULTS[key])],limit:settings?.limit||20,pending:[]};
+}
+function drawGameOperation(settings){
+  if(!settings.pending.length)settings.pending=shuffled([...settings.operations]);
+  return settings.pending.pop();
+}
+function needsGameRows(operations){return operations.some(operation=>operation==='*'||operation==='/')}
+const GAME_PRACTICE_LIMITS=[10,20,50,100];
+function gamePracticeKey(operation,limit){return `${operation}:${limit}`}
+function adaptiveGameLimit(profile,operation,limit){
+  const level=profile?.gamePractice?.[gamePracticeKey(operation,limit)]?.level||0;
+  return Math.min(limit,GAME_PRACTICE_LIMITS[level]);
+}
+function recordGamePractice(profile,operation,limit,correct){
+  if(!profile||teacherPreview||(operation!=='+'&&operation!=='-'))return;
+  profile.gamePractice||={};
+  const progress=profile.gamePractice[gamePracticeKey(operation,limit)]||={level:0,recent:[]};
+  progress.recent.push(correct);
+  if(progress.recent.length<5)return;
+  const successes=progress.recent.filter(Boolean).length;
+  if(successes>=4&&GAME_PRACTICE_LIMITS[progress.level]<limit)progress.level++;
+  else if(successes<=1)progress.level=Math.max(0,progress.level-1);
+  progress.recent=[];
+}
+function weakGameFact(rows){
+  const facts=getProfile()?.facts;
+  if(!facts||Math.random()>.45)return null;
+  const weak=Object.entries(facts).filter(([key,stats])=>stats.wrong>0||stats.wrongLastTime)
+    .map(([key])=>key.split('x').map(Number))
+    .filter(([a,b])=>rows.includes(a)&&b>=1&&b<=10);
+  return weak.length?weak[randomInt(0,weak.length-1)]:null;
+}
+function makeGameTask(operation,rows,limit){
+  if(operation==='*'){
+    const [a,b]=weakGameFact(rows)||[rows[randomInt(0,rows.length-1)],randomInt(1,10)];
+    return {a,b,operation,result:a*b};
+  }
+  if(operation==='/'){
+    const [b,result]=weakGameFact(rows)||[rows[randomInt(0,rows.length-1)],randomInt(1,10)];
+    return {a:b*result,b,operation,result};
+  }
+  const total=randomInt(3,adaptiveGameLimit(getProfile(),operation,limit)),b=randomInt(1,total-1);
+  return operation==='+'?{a:total-b,b,operation,result:total}:{a:total,b,operation,result:total-b};
+}
+
 function startRaceGame(){
-  if(requestRows('race',startRaceGame))return;
+  if(requestRows('race',startRaceGame,null,true))return;
   if(!getProfile())return showProfileSelection();
   if(!hasGameReward('race'))return;
   clearInterval(raceState.timer);
-  raceState={score:0,timeLeft:60,a:2,b:2,operation:'*',result:4,answer:'',locked:false,timer:null,running:true,correctByOp:{'*':0,'/':0}};
+  raceState={score:0,timeLeft:60,a:2,b:2,operation:'*',result:4,answer:'',locked:false,timer:null,running:true,settings:getGameSettings('race'),rows:[...activeRows],correctByOp:{'+':0,'-':0,'*':0,'/':0}};
   elements.raceScore.textContent='0';elements.raceTimer.textContent='60';elements.raceProgress.style.width='100%';elements.raceFeedback.textContent='';elements.raceFeedback.className='feedback';
   showScreen('race');
   nextRaceQuestion();
@@ -980,16 +1081,15 @@ function tickRaceTimer(){
 }
 function nextRaceQuestion(){
   const prevA=raceState.a,prevB=raceState.b,prevOp=raceState.operation;
-  let operation,a,b,tries=0;
-  do{
-    operation=Math.random()<.5?'*':'/';
-    if(operation==='*'){a=pickRow();b=randomInt(1,10)}
-    else{const divisor=pickRow(),quotient=randomInt(1,10);a=divisor*quotient;b=divisor}
-    tries+=1;
-  }while(prevOp!==undefined&&tries<30&&a===prevA&&b===prevB&&operation===prevOp);
-  raceState.a=a;raceState.b=b;raceState.result=operation==='*'?a*b:a/b;
-  raceState.operation=operation;raceState.answer='';raceState.locked=false;
-  elements.raceA.textContent=raceState.a;elements.raceB.textContent=raceState.b;elements.raceOperator.textContent=operation==='*'?'×':'÷';
+  const operation=drawGameOperation(raceState.settings);
+  let task;
+  for(let tries=0;tries<30;tries++){
+    task=makeGameTask(operation,raceState.rows,raceState.settings.limit);
+    if(prevOp!==operation||task.a!==prevA||task.b!==prevB)break;
+  }
+  Object.assign(raceState,task,{answer:'',locked:false});
+  elements.raceA.textContent=task.a;elements.raceB.textContent=task.b;
+  elements.raceOperator.textContent=GAME_OPERATION_SYMBOLS[operation];
   renderRaceAnswer();
 }
 function addRaceDigit(digit){if(raceState.locked||raceState.answer.length>=3||!raceState.running)return;raceState.answer+=digit;renderRaceAnswer()}
@@ -999,13 +1099,16 @@ function checkRaceAnswer(){
   if(!raceState.answer||raceState.locked||!raceState.running)return;
   raceState.locked=true;
   const correct=Number(raceState.answer)===raceState.result;
+  recordGamePractice(getProfile(),raceState.operation,raceState.settings.limit,correct);
+  if(raceState.operation==='+'||raceState.operation==='-')saveProfiles();
   if(correct){raceState.score+=1;raceState.correctByOp[raceState.operation]+=1;elements.raceScore.textContent=raceState.score;elements.raceFeedback.textContent='Richtig! ✨';elements.raceFeedback.className='feedback correct'}
   else{elements.raceFeedback.textContent=`Das waren ${raceState.result}.`;elements.raceFeedback.className='feedback wrong'}
-  window.setTimeout(()=>{if(raceState.running)nextRaceQuestion()},correct?300:650);
+  const round=raceState;
+  window.setTimeout(()=>{if(raceState===round&&round.running)nextRaceQuestion()},correct?300:650);
 }
 function finishRaceGame(){
   raceState.running=false;clearInterval(raceState.timer);
-  const profile=getProfile();if(profile&&!teacherPreview&&raceState.score>0){addAreaStars(profile,'mal',Math.ceil(raceState.correctByOp['*']/3));addAreaStars(profile,'geteilt',Math.ceil(raceState.correctByOp['/']/3));incrementActivity('race');saveProfiles();renderProfileHeader()}
+  const profile=getProfile();if(profile&&!teacherPreview&&raceState.score>0){Object.entries(raceState.correctByOp).forEach(([operation,count])=>addAreaStars(profile,OP_TO_AREA[operation],Math.ceil(count/3)));incrementActivity('race');saveProfiles();renderProfileHeader()}
   elements.raceFinalScore.textContent=raceState.score;elements.raceFinishText.textContent=`Du hast in 60 Sekunden ${raceState.score} Aufgaben richtig gelöst.`;
   showScreen('raceFinish');
   maybeShowLevelUp();
@@ -1383,10 +1486,10 @@ function finishShopGame() {
 }
 
 function startCatchGame(mode='mixed') {
-  if(requestRows('catch',()=>startCatchGame('mixed'), typeof mode==='number'?[mode]:null))return;
-  if (!hasGameReward('catch')) return;
+  if(!hasGameReward('catch'))return;
+  if(requestRows('catch',()=>startCatchGame('mixed'),typeof mode==='number'?[mode]:null,true))return;
   clearCatchBubbles();cancelAnimationFrame(catchState.frame);
-  catchState = { question: 0, score: 0, a: 2, b: 2, mode, queue: [], y: -75, x: 0, basketX: 0, lastTime: 0, frame: 0, running: true, mistake: false, bubbles: [] };
+  catchState = { question: 0, score: 0, a: 2, b: 2, mode, settings:getGameSettings('catch'), levelPoints:{answers:0,stars:0,bombs:0}, rows:[...activeRows], queue: [], y: -75, x: 0, basketX: 0, lastTime: 0, frame: 0, running: true, mistake: false, bubbles: [] };
   elements.catchScore.textContent = '0'; elements.catchProgress.style.width = '0%';
   showScreen('catch');
   requestAnimationFrame(() => {
@@ -1396,13 +1499,88 @@ function startCatchGame(mode='mixed') {
 }
 
 function nextCatchWaveQuestion(){
-  if(!catchState.running)return;if(catchState.question>=10)return finishCatchGame();clearCatchBubbles();const previous=state.mode;state.mode=catchState.mode;[catchState.a,catchState.b]=chooseAdaptiveFact();state.mode=previous;catchState.mistake=false;elements.catchQuestion.textContent=`${catchState.a} × ${catchState.b}`;elements.catchQuestionBoard.textContent=`${catchState.a} × ${catchState.b} = ?`;elements.catchFeedback.textContent='Fange nur die richtige Lösung – die Bombe nicht!';spawnCatchWave();
+  if(!catchState.running)return;
+  if(catchState.question>=10)return finishCatchGame();
+  clearCatchBubbles();
+  const operation=drawGameOperation(catchState.settings);
+  if(operation==='*'){
+    const previous=state.mode;state.mode=catchState.mode;
+    const [a,b]=chooseAdaptiveFact();state.mode=previous;
+    Object.assign(catchState,{a,b,operation,result:a*b});
+  }else Object.assign(catchState,makeGameTask(operation,catchState.rows,catchState.settings.limit));
+  catchState.mistake=false;
+  const question=`${catchState.a} ${GAME_OPERATION_SYMBOLS[operation]} ${catchState.b}`;
+  elements.catchQuestion.textContent=question;
+  elements.catchQuestionBoard.textContent=`${question} = ?`;
+  elements.catchFeedback.textContent='Fange nur die richtige Lösung – die Bombe nicht!';
+  spawnCatchWave();
 }
-function spawnCatchWave(){clearCatchBubbles();const correct=catchState.a*catchState.b;const hasBomb=Math.random()<.65;const values=new Set([correct]);while(values.size<(hasBomb?3:4))values.add(Math.max(1,correct+randomInt(-12,12)));const drops=shuffled([...values].map(value=>({value,correct:value===correct,bomb:false})).concat(hasBomb?[{value:'💣',correct:false,bomb:true}]:[]));const width=elements.catchArena.clientWidth;const laneWidth=width/drops.length;drops.forEach((drop,index)=>{const node=document.createElement('div');node.className=`falling-answer multi-answer${drop.bomb?' bomb':''}`;node.textContent=drop.value;elements.catchArena.append(node);const bubble={node,...drop,x:index*laneWidth+(laneWidth-62)/2,y:-80-randomInt(0,125),speed:.15+randomInt(0,4)/100+catchState.question*.005};node.style.left=`${bubble.x}px`;node.style.top=`${bubble.y}px`;catchState.bubbles.push(bubble)});catchState.lastTime=performance.now();cancelAnimationFrame(catchState.frame);catchState.frame=requestAnimationFrame(animateCatchWave)}
+function spawnCatchWave(){
+  if(!catchState.running)return;
+  clearCatchBubbles();
+  const correct=catchState.result;
+  const extra=Math.random();
+  const bonus=extra<.16?{value:'⭐',star:true}:extra<.71?{value:'💣',bomb:true}:null;
+  const values=new Set([correct]);
+  while(values.size<(bonus?3:4))values.add(Math.max(1,correct+randomInt(-12,12)));
+  const drops=shuffled([...values].map(value=>({value,correct:value===correct})).concat(bonus?[bonus]:[]));
+  const laneWidth=elements.catchArena.clientWidth/drops.length;
+  drops.forEach((drop,index)=>{
+    const node=document.createElement('div');
+    node.className=`falling-answer multi-answer${drop.bomb?' bomb':drop.star?' catch-star':''}`;
+    node.textContent=drop.value;
+    elements.catchArena.append(node);
+    const bubble={node,...drop,x:index*laneWidth+(laneWidth-62)/2,y:-80-randomInt(0,125),speed:.15+randomInt(0,4)/100+catchState.question*.005};
+    node.style.left=`${bubble.x}px`;node.style.top=`${bubble.y}px`;catchState.bubbles.push(bubble);
+  });
+  catchState.lastTime=performance.now();cancelAnimationFrame(catchState.frame);catchState.frame=requestAnimationFrame(animateCatchWave);
+}
 function bubbleIsInBasket(bubble){const basketTop=elements.catchArena.clientHeight-79;const basketMouth=basketTop+30;const bubbleCenter=bubble.y+31;return bubbleCenter>=basketMouth&&bubbleCenter<=basketMouth+30&&Math.abs((bubble.x+31)-(catchState.basketX+38))<50}
-function animateCatchWave(time){if(!catchState.running||screens.catch.classList.contains('hidden'))return;const delta=Math.min(40,time-catchState.lastTime);catchState.lastTime=time;for(const bubble of [...catchState.bubbles]){bubble.y+=delta*bubble.speed;bubble.node.style.top=`${bubble.y}px`;if(bubbleIsInBasket(bubble)){if(bubble.correct)return catchCorrectWave();return failCatchWave(bubble.bomb?'💣 Die Bombe darf nicht in den Korb!':`${bubble.value} passt nicht zur Aufgabe!`)}else if(bubble.y>elements.catchArena.clientHeight)removeCatchBubble(bubble)}if(!catchState.bubbles.length){elements.catchFeedback.textContent='Die richtige Lösung ist vorbeigefallen – neue Welle!';return window.setTimeout(spawnCatchWave,350)}catchState.frame=requestAnimationFrame(animateCatchWave)}
-function catchCorrectWave(){catchState.question+=1;catchState.score+=1;const profile=getProfile();if(profile&&!teacherPreview){addAreaStars(profile,'mal',1);saveProfiles();renderProfileHeader()}incrementActivity('catch');rememberCatchFact();elements.catchScore.textContent=catchState.score;elements.catchProgress.style.width=`${catchState.question*10}%`;elements.catchFeedback.textContent='Richtig aufgefangen! ✨';clearCatchBubbles();window.setTimeout(nextCatchWaveQuestion,400)}
-function failCatchWave(message){catchState.question+=1;catchState.mistake=true;rememberCatchFact(false);elements.catchProgress.style.width=`${catchState.question*10}%`;flashCatchError(message);elements.catchFeedback.textContent=`${message} Diese Aufgabe zählt leider nicht.`;clearCatchBubbles();window.setTimeout(nextCatchWaveQuestion,700)}
+function animateCatchWave(time){
+  if(!catchState.running||screens.catch.classList.contains('hidden'))return;
+  const delta=Math.min(40,time-catchState.lastTime);catchState.lastTime=time;
+  for(const bubble of [...catchState.bubbles]){
+    bubble.y+=delta*bubble.speed;bubble.node.style.top=`${bubble.y}px`;
+    if(bubbleIsInBasket(bubble)){
+      if(bubble.star){
+        removeCatchBubble(bubble);
+        elements.catchFeedback.textContent=addRoundLevelPoint(catchState,catchState.operation,'stars')?'⭐ +1 Levelpunkt!':'⭐ Bonusstern gefangen!';
+      }else if(bubble.correct)return catchCorrectWave();
+      else return failCatchWave(bubble);
+    }else if(bubble.y>elements.catchArena.clientHeight)removeCatchBubble(bubble);
+  }
+  if(!catchState.bubbles.length){
+    elements.catchFeedback.textContent='Die richtige Lösung ist vorbeigefallen – neue Welle!';
+    return window.setTimeout(spawnCatchWave,350);
+  }
+  catchState.frame=requestAnimationFrame(animateCatchWave);
+}
+function catchCorrectWave(){
+  catchState.question++;catchState.score++;
+  recordGamePractice(getProfile(),catchState.operation,catchState.settings.limit,true);
+  incrementActivity('catch');
+  if(catchState.operation==='*')rememberCatchFact();
+  addRoundLevelPoint(catchState,catchState.operation,'answers');
+  elements.catchScore.textContent=catchState.score;elements.catchProgress.style.width=`${catchState.question*10}%`;
+  elements.catchFeedback.textContent='Richtig aufgefangen! ✨';
+  clearCatchBubbles();window.setTimeout(nextCatchWaveQuestion,400);
+}
+function failCatchWave(bubble){
+  catchState.question++;catchState.mistake=true;
+  const lost=bubble.bomb&&addRoundLevelPoint(catchState,catchState.operation,'bombs');
+  if(bubble.bomb){
+    catchState.score=Math.max(0,catchState.score-1);
+    elements.catchScore.textContent=catchState.score;
+  }else{
+    recordGamePractice(getProfile(),catchState.operation,catchState.settings.limit,false);
+    if(catchState.operation==='*')rememberCatchFact(false);
+    else saveProfiles();
+  }
+  const message=bubble.bomb?(lost?'💣 −1 Levelpunkt':'💣 Das war die Bombe!'):`${bubble.value} passt nicht zur Aufgabe.`;
+  elements.catchProgress.style.width=`${catchState.question*10}%`;flashCatchError(message);
+  elements.catchFeedback.textContent=message;
+  clearCatchBubbles();window.setTimeout(nextCatchWaveQuestion,700);
+}
 function removeCatchBubble(bubble){bubble.node.remove();catchState.bubbles=catchState.bubbles.filter(item=>item!==bubble)}
 function clearCatchBubbles(){catchState.bubbles.forEach(bubble=>bubble.node.remove());catchState.bubbles=[];cancelAnimationFrame(catchState.frame)}
 
@@ -1474,16 +1652,19 @@ function moveBasket(x) {
 
 function finishCatchGame() {
   catchState.running = false; clearCatchBubbles(); cancelAnimationFrame(catchState.frame);
-  elements.catchFinalScore.textContent = catchState.score; elements.catchFinishText.textContent = catchState.score===10?'Du hast alle zehn Lösungen sicher in den Korb gebracht!':`Du hast ${catchState.score} von 10 Lösungen richtig gefangen. Beim nächsten Mal schaffst du noch mehr!`;
+  const correct=teacherPreview?catchState.score:catchState.levelPoints?.answers??catchState.score;
+  elements.catchFinalScore.textContent=catchState.score;
+  elements.catchFinishText.textContent=`Du hast ${correct} von 10 Lösungen gefangen.`;
+  renderRoundLevelPoints('catchLevelPoints',catchState);
   showScreen('catchFinish');
   maybeShowLevelUp();
 }
 
 function startPipeGame(){
   if(!hasGameReward('pipe'))return;
-  if(requestRows('pipe',startPipeGame))return;
+  if(requestRows('pipe',startPipeGame,null,true))return;
   clearPipeBubbles();cancelAnimationFrame(pipeState.frame);
-  pipeState={question:0,score:0,a:2,b:2,op:'*',result:4,running:true,bubbles:[],pipesBusy:new Array(PIPE_COUNT).fill(false),lastTime:0,nextSpawnAt:0,frame:0};
+  pipeState={question:0,score:0,a:2,b:2,op:'*',result:4,settings:getGameSettings('pipe'),levelPoints:{answers:0,stars:0,bombs:0},rows:[...activeRows],running:true,bubbles:[],pipesBusy:new Array(PIPE_COUNT).fill(false),lastTime:0,nextSpawnAt:0,frame:0};
   elements.pipeScore.textContent='0';elements.pipeProgress.style.width='0%';
   showScreen('pipe');
   buildPipeColumns();
@@ -1502,15 +1683,14 @@ function nextPipeQuestion(){
   if(pipeState.question>=8)return finishPipeGame();
   clearPipeBubbles();
   const prevA=pipeState.a,prevB=pipeState.b,prevOp=pipeState.op;
-  let op,a,b,tries=0;
-  do{
-    op=Math.random()<0.5?'*':'/';
-    if(op==='*'){a=pickRow();b=randomInt(1,10)}
-    else{const divisor=pickRow(),quotient=randomInt(1,10);a=divisor*quotient;b=divisor}
-    tries+=1;
-  }while(pipeState.question>0&&tries<30&&a===prevA&&b===prevB&&op===prevOp);
-  pipeState.op=op;pipeState.a=a;pipeState.b=b;pipeState.result=op==='*'?a*b:a/b;
-  elements.pipeQuestionBoard.textContent=op==='*'?`${a} × ${b} = ?`:`${a} ÷ ${b} = ?`;
+  const op=drawGameOperation(pipeState.settings);
+  let task;
+  for(let tries=0;tries<30;tries++){
+    task=makeGameTask(op,pipeState.rows,pipeState.settings.limit);
+    if(prevOp!==op||task.a!==prevA||task.b!==prevB)break;
+  }
+  Object.assign(pipeState,{op,a:task.a,b:task.b,result:task.result,tracked:false});
+  elements.pipeQuestionBoard.textContent=`${task.a} ${GAME_OPERATION_SYMBOLS[op]} ${task.b} = ?`;
   elements.pipeFeedback.textContent='Klick auf die richtige Lösung – nicht auf die Bombe!';elements.pipeFeedback.className='pipe-feedback';
   pipeState.lastTime=performance.now();pipeState.nextSpawnAt=200;
   cancelAnimationFrame(pipeState.frame);
@@ -1538,7 +1718,7 @@ function trySpawnPipeBubble(){
   const isStar=Math.random()<0.03;
   const isBomb=!isStar&&Math.random()<0.22;
   let value=0,correct=false;
-  if(!isBomb){
+  if(!isBomb&&!isStar){
     const hasCorrectActive=pipeState.bubbles.some(b=>b.correct);
     if(!hasCorrectActive&&Math.random()<0.45){value=pipeState.result;correct=true}
     else{value=Math.max(1,pipeState.result+randomInt(-8,8));if(value===pipeState.result)value+=1}
@@ -1566,20 +1746,32 @@ function clearPipeBubbles(){
 }
 function correctPipeClick(){
   pipeState.question+=1;pipeState.score+=1;
-  const profile=getProfile();if(profile&&!teacherPreview){addAreaStars(profile,pipeState.op==='*'?'mal':'geteilt',1);saveProfiles();renderProfileHeader()}
+  trackPipePractice(true);
   incrementActivity('pipe');
+  addRoundLevelPoint(pipeState,pipeState.op,'answers');
   elements.pipeScore.textContent=pipeState.score;elements.pipeProgress.style.width=`${pipeState.question/8*100}%`;
   elements.pipeFeedback.textContent='Richtig! ✨';elements.pipeFeedback.className='pipe-feedback correct';
   window.setTimeout(nextPipeQuestion,500);
 }
+function trackPipePractice(correct){
+  if(pipeState.tracked)return;
+  pipeState.tracked=true;
+  recordGamePractice(getProfile(),pipeState.op,pipeState.settings.limit,correct);
+}
 function catchPipeStar(){
-  const profile=getProfile();if(profile&&!teacherPreview){addAreaStars(profile,pipeState.op==='*'?'mal':'geteilt',1);saveProfiles();renderProfileHeader()}
-  elements.pipeFeedback.textContent='⭐ Bonusstern gefangen! Er zählt für deinen Level-Fortschritt.';elements.pipeFeedback.className='pipe-feedback correct';
+  elements.pipeFeedback.textContent=addRoundLevelPoint(pipeState,pipeState.op,'stars')?'⭐ +1 Levelpunkt!':'⭐ Bonusstern gefangen!';
+  elements.pipeFeedback.className='pipe-feedback correct';
 }
 function wrongPipeClick(wasBomb,value){
   pipeState.score=Math.max(0,pipeState.score-1);
   elements.pipeScore.textContent=pipeState.score;
-  elements.pipeFeedback.textContent=wasBomb?'💥 Autsch, das war die Bombe! −1 Punkt.':`${value} passt nicht – schau nochmal auf die Aufgabe. −1 Punkt.`;
+  if(wasBomb){
+    const lost=addRoundLevelPoint(pipeState,pipeState.op,'bombs');
+    elements.pipeFeedback.textContent=lost?'💥 Bombe! −1 Levelpunkt.':'💥 Das war die Bombe!';
+  }else{
+    trackPipePractice(false);saveProfiles();
+    elements.pipeFeedback.textContent=`${value} passt nicht – schau nochmal auf die Aufgabe. −1 Rundenpunkt.`;
+  }
   elements.pipeFeedback.className='pipe-feedback wrong';
   elements.pipeArena.classList.add('pipe-shake');
   window.setTimeout(()=>elements.pipeArena.classList.remove('pipe-shake'),350);
@@ -1588,6 +1780,7 @@ function finishPipeGame(){
   pipeState.running=false;clearPipeBubbles();
   elements.pipeFinalScore.textContent=pipeState.score;
   elements.pipeFinishText.textContent=`Du hast ${pipeState.question} von 8 Aufgaben aus den Rohren gerechnet.`;
+  renderRoundLevelPoints('pipeLevelPoints',pipeState);
   showScreen('pipeFinish');
   maybeShowLevelUp();
 }
@@ -1963,6 +2156,8 @@ function getActiveArea() {
   if (visible('division')) return 'geteilt';
   if (visible('placeValue') || visible('numberLine')) return 'stellenwert';
   if (visible('pipe')) return OP_TO_AREA[pipeState.op] || 'mal';
+  if (visible('catch')) return OP_TO_AREA[catchState.operation] || 'mal';
+  if (visible('race')) return OP_TO_AREA[raceState.operation] || 'mal';
   return 'mal';
 }
 function formatAreaStars(profile) {
@@ -1978,6 +2173,40 @@ function addAreaStars(profile,area,amount){
   profile.areaStars[area]=(profile.areaStars[area]||0)+amount;
   const after=getAreaLevel(profile,area);
   if(after>before)queueLevelUpNotice(area,after,getNewUnlocks(rewardBefore,getRewardLevel(profile)));
+}
+function addRoundLevelPoint(round,operation,source){
+  const changed=changeGameLevelPoints(operation,source==='bombs'?-1:1);
+  if(changed){
+    round.levelPoints||={answers:0,stars:0,bombs:0};
+    round.levelPoints[source]++;
+  }
+  return changed;
+}
+function renderRoundLevelPoints(id,round){
+  const box=document.getElementById(id);
+  const {answers=0,stars=0,bombs=0}=round.levelPoints||{};
+  const total=answers+stars-bombs;
+  const signed=number=>number>0?`+${number}`:number<0?`−${-number}`:'0';
+  [['answers',answers],['stars',stars],['bombs',-bombs],['total',total]].forEach(([key,value])=>{
+    box.querySelector(`[data-level-points="${key}"]`).textContent=signed(value);
+  });
+}
+function changeGameLevelPoints(operation,amount){
+  const profile=getProfile();
+  if(!profile||teacherPreview)return false;
+  const area=OP_TO_AREA[operation];
+  if(amount>0)addAreaStars(profile,area,amount);
+  else{
+    const available=profile.areaStars[area]>0?area:AREAS.find(key=>profile.areaStars[key]>0);
+    if(available)profile.areaStars[available]--;
+    else if(profile.levelBonus>0)profile.levelBonus--;
+    else return false;
+    const level=getRewardLevel(profile);
+    pendingLevelUps=pendingLevelUps.filter(notice=>notice.level<=level);
+  }
+  saveProfiles();
+  renderProfileHeader();
+  return true;
 }
 function pushAreaRecent(profile,area,correct){
   if(!profile)return;
@@ -2627,19 +2856,21 @@ elements.chooseButton.addEventListener('click', () => showScreen('start'));
 elements.profileButton.addEventListener('click', openProfileSettings);
 elements.activityProfileButton.addEventListener('click', openProfileSettings);
 elements.understandActivity.addEventListener('click',()=>showScreen('conceptStart'));elements.conceptBack.addEventListener('click',()=>showScreen('activities'));elements.conceptHome.addEventListener('click',()=>confirmLeaveGame('conceptStart'));document.querySelectorAll('[data-concept]').forEach(button=>button.addEventListener('click',()=>startConceptGame(button.dataset.concept)));elements.conceptAction.addEventListener('click',()=>advanceConcept());elements.conceptDelete.addEventListener('click',removeConceptDigit);elements.conceptCheck.addEventListener('click',checkConceptAnswer);elements.conceptAgain.addEventListener('click',()=>startConceptGame(conceptState.operation));elements.conceptChoose.addEventListener('click',()=>showScreen('conceptStart'));
+document.getElementById('playActivity').addEventListener('click',()=>openGamesCategory('play'));
 elements.malActivity.addEventListener('click',()=>openGamesCategory('mal'));elements.numbersActivity.addEventListener('click',()=>openGamesCategory('zahlen'));elements.everydayActivity.addEventListener('click',()=>openGamesCategory('alltag'));elements.gamesBack.addEventListener('click',()=>showScreen('activities'));
 elements.gamesTimesCard.addEventListener('click', () => showScreen('start'));
 elements.gamesDivisionCard.addEventListener('click',()=>showScreen('divisionStart'));
 elements.gamesFamilyCard.addEventListener('click',()=>showScreen('familyStart'));
-elements.gamesCatchCard.addEventListener('click',()=>showScreen('catchStart'));
+elements.gamesCatchCard.addEventListener('click',()=>startCatchGame('mixed'));
 elements.gamesPipeCard.addEventListener('click',startPipeGame);
 elements.gamesRaceCard.addEventListener('click',startRaceGame);
 elements.gamesShopCard.addEventListener('click', openShopWorld);
+document.getElementById('gamesTimesWorkshop').addEventListener('click',()=>startPlaceValueGame('times'));
 elements.gamesPlaceValueCard.addEventListener('click', openPlaceValueWorkshop);
 elements.gamesNumberLineCard.addEventListener('click',()=>startNumberLineGame());
 document.querySelectorAll('[data-number-line-mode]').forEach(button=>button.addEventListener('click',()=>startNumberLineGame(button.dataset.numberLineMode)));
 elements.numberLineHome.addEventListener('click',()=>confirmLeaveGame('games'));elements.numberLineCheck.addEventListener('click',checkNumberLine);elements.numberLineAgain.addEventListener('click',startNumberLineGame);elements.numberLineChoose.addEventListener('click',()=>showScreen('games'));
-elements.placeValueBack.addEventListener('click',()=>showScreen('games'));elements.placeValueHome.addEventListener('click',()=>confirmLeaveGame('placeValueStart'));document.querySelectorAll('[data-place-mode]').forEach(button=>button.addEventListener('click',()=>startPlaceValueGame(button.dataset.placeMode)));elements.placeValueReset.addEventListener('click',resetPlaceValue);elements.placeValueCheck.addEventListener('click',checkPlaceValue);elements.placeValueAgain.addEventListener('click',()=>startPlaceValueGame(placeValueState.mode));elements.placeValueChoose.addEventListener('click',openPlaceValueWorkshop);
+elements.placeValueBack.addEventListener('click',()=>showScreen('games'));elements.placeValueHome.addEventListener('click',()=>confirmLeaveGame(placeValueState.mode==='times'?'games':'placeValueStart'));document.querySelectorAll('[data-place-mode]').forEach(button=>button.addEventListener('click',()=>startPlaceValueGame(button.dataset.placeMode)));elements.placeValueReset.addEventListener('click',resetPlaceValue);elements.placeValueCheck.addEventListener('click',checkPlaceValue);elements.placeValueAgain.addEventListener('click',()=>startPlaceValueGame(placeValueState.mode));elements.placeValueChoose.addEventListener('click',()=>placeValueState.mode==='times'?showScreen('games'):openPlaceValueWorkshop());
 elements.familyBack.addEventListener('click',()=>showScreen('games'));elements.familyExactMode.addEventListener('click',()=>startFamilyGame('exact'));elements.familyRemainderMode.addEventListener('click',()=>startFamilyGame('remainder'));elements.familyHome.addEventListener('click',()=>confirmLeaveGame('familyStart'));elements.familyAgain.addEventListener('click',()=>startFamilyGame(familyState.mode));elements.familyChoose.addEventListener('click',()=>showScreen('familyStart'));
 elements.backToActivities.addEventListener('click', () => showScreen('games'));
 elements.leaveShopButton.addEventListener('click', () => showScreen('games'));
@@ -2687,9 +2918,12 @@ elements.catchArena.addEventListener('pointermove', (event) => {
   const bounds = elements.catchArena.getBoundingClientRect(); moveBasket(event.clientX - bounds.left - 38);
 });
 elements.addProfileButton.addEventListener('click', openNewProfile);
+document.getElementById('placeArithmeticHelp').addEventListener('click',()=>{
+  if(!placeValueState.comparing&&!placeValueState.locked)openWorkshopHouses();
+});
 document.getElementById('placeMinusContinue').addEventListener('click',()=>{
   const s=placeValueState;
-  if(s.mode==='minus'&&s.comparing&&s.allowMentalFinish&&!s.locked&&Number(s.answer)===s.target)completePlaceValue();
+  if(s.mode==='minus'&&s.comparing&&s.allowMentalFinish&&!s.locked&&Number(s.firstAnswer)===s.target)completePlaceValue();
 });
 for(const key of ['1','2','3','4','5','6','7','8','9','0','⌫']){const button=document.createElement('button');button.type='button';button.textContent=key;button.addEventListener('click',()=>workshopAnswerInput(key));document.getElementById('minusAnswerKeys').append(button)}
 document.getElementById('resetCloudPassword').addEventListener('click',resetCloudPassword);
@@ -2729,38 +2963,68 @@ const rowsByGame = new Map();
 let launchingRows = false;
 let pendingRowsStart = null;
 function pickRow(){return activeRows[randomInt(0,activeRows.length-1)]}
-function requestRows(key,start,initial=null){
+function requestRows(key,start,initial=null,chooseOperations=false){
   if(launchingRows)return false;
   const dialog=document.querySelector('#rowsDialog');
+  const rowsOptions=document.getElementById('rowsOptions');
+  const operationOptions=document.getElementById('gameOperations');
+  const rangeLabel=document.getElementById('gameRangeLabel');
+  const rangeSelect=document.getElementById('gameRange');
+  const rowsAll=document.getElementById('rowsAll');
   const selected=initial||rowsByGame.get(key)||activeRows;
-  document.querySelector('#rowsOptions').replaceChildren();
+  rowsOptions.replaceChildren();
   for(let row=1;row<=10;row++){
     const label=document.createElement('label');
     const input=document.createElement('input');input.type='checkbox';input.value=row;input.checked=selected.includes(row);
     const text=document.createElement('span');text.textContent=`${row}er`;
-    label.append(input,text);document.querySelector('#rowsOptions').append(label);
+    label.append(input,text);rowsOptions.append(label);
   }
+  const settings=chooseOperations?getGameSettings(key):null;
+  operationOptions.classList.toggle('hidden',!chooseOperations);
+  document.getElementById('rowsTitle').textContent=chooseOperations?'Was möchtest du rechnen?':'Welche Malreihen?';
+  const readOperations=()=>[...operationOptions.querySelectorAll('input:checked')].map(input=>input.value);
+  const updateOptions=()=>{
+    const operations=readOperations();
+    const showRows=!chooseOperations||needsGameRows(operations);
+    rowsOptions.classList.toggle('hidden',!showRows);
+    rowsAll.classList.toggle('hidden',!showRows);
+    rangeLabel.classList.toggle('hidden',!chooseOperations||!operations.some(op=>op==='+'||op==='-'));
+  };
+  if(chooseOperations){
+    operationOptions.querySelectorAll('input').forEach(input=>{input.checked=settings.operations.includes(input.value)});
+    rangeSelect.value=String(settings.limit);
+  }
+  operationOptions.onchange=updateOptions;
+  updateOptions();
+
   document.querySelector('#duelRouteLabel').classList.toggle('hidden',key!=='duel');
   if(key==='duel'){
     const select=document.querySelector('#duelRouteSelect');select.replaceChildren();
-    RACE_ROUTES.forEach(route=>{const option=document.createElement('option');option.value=route.id;option.disabled=!teacherPreview&&getRewardLevel(getProfile())<route.level;option.textContent=`${route.icon} ${route.name}${option.disabled?` · ab Level ${route.level}`:''}`;select.append(option)});
+    RACE_ROUTES.forEach(route=>{const option=document.createElement('option');option.value=route.id;option.disabled=!teacherPreview&&route.level>getRewardLevel(getProfile());option.textContent=`${route.icon} ${route.name}${option.disabled?` · ab Level ${route.level}`:''}`;select.append(option)});
     select.value=RACE_ROUTES.some(route=>route.id===selectedDuelRoute&&(teacherPreview||route.level<=getRewardLevel(getProfile())))?selectedDuelRoute:'meadow';
   }
-  document.querySelector('#rowsError').textContent='';
-  document.querySelector('#rowsDescription').textContent=key==='duel'?'Steuert selbst durch den Parcours: Gas halten und mit Links/Rechts lenken. Ihr dürft auch über die Wiese fahren. Jede Schranke muss der Reihe nach gelöst werden. Erst an einer Schranke erscheint die Malaufgabe. Beide fahren dieselbe Strecke mit denselben zehn unterschiedlichen Aufgaben, aber in unterschiedlicher Reihenfolge. Bei einer falschen Antwort geht es zur vorherigen Schranke zurück.':'Wähle eine oder mehrere Reihen. Nur diese Reihen kommen vor. Bei gemischten Spielen gilt die Auswahl auch für passende Geteilt-Aufgaben.';
-  if(key==='shop')document.querySelector('#rowsDescription').textContent='Wähle die Reihen für Mal- und Geteilt-Aufgaben im Laden. Bei Geteilt-Aufgaben wird durch eine ausgewählte Zahl geteilt. Plus und Minus sind unabhängig von dieser Auswahl.';
+  const error=document.getElementById('rowsError');
+  error.textContent='';
+  const description=document.getElementById('rowsDescription');
+  description.textContent=chooseOperations?'Wähle eine oder mehrere Rechenarten. Die Malreihen gelten für Mal und Geteilt.':'Wähle eine oder mehrere Reihen. Nur diese Reihen kommen vor. Bei gemischten Spielen gilt die Auswahl auch für passende Geteilt-Aufgaben.';
+  if(key==='duel')description.textContent='Beide fahren dieselbe Strecke und lösen an den Schranken dieselben zehn Aufgaben in unterschiedlicher Reihenfolge.';
+  if(key==='shop')description.textContent='Wähle die Reihen für Mal- und Geteilt-Aufgaben im Laden. Bei Geteilt-Aufgaben wird durch eine ausgewählte Zahl geteilt. Plus und Minus sind unabhängig von dieser Auswahl.';
   pendingRowsStart=()=>{
-    const rows=[...dialog.querySelectorAll('input:checked')].map(input=>Number(input.value));
-    if(!rows.length){document.querySelector('#rowsError').textContent='Wähle mindestens eine Malreihe aus.';return}
+    const operations=chooseOperations?readOperations():null;
+    if(chooseOperations&&!operations.length){error.textContent='Wähle mindestens eine Rechenart aus.';return}
+    const rows=[...rowsOptions.querySelectorAll('input:checked')].map(input=>Number(input.value));
+    if((!chooseOperations||needsGameRows(operations))&&!rows.length){error.textContent='Wähle mindestens eine Malreihe aus.';return}
     if(key==='duel')selectedDuelRoute=document.querySelector('#duelRouteSelect').value;
-    activeRows=rows;rowsByGame.set(key,[...rows]);dialog.close();
+    if(chooseOperations)gameSettings.set(key,{operations,limit:Number(rangeSelect.value)});
+    if(rows.length){activeRows=rows;rowsByGame.set(key,[...rows]);}
+    dialog.close();
     launchingRows=true;try{start()}finally{launchingRows=false}
   };
   dialog.showModal();return true;
 }
 function setupRowsAndDuel(){
   document.querySelector('#rowsStart').addEventListener('click',()=>pendingRowsStart?.());
-  document.querySelector('#rowsDialog').addEventListener('close',()=>{pendingRowsStart=null});
+  document.querySelector('#rowsDialog').addEventListener('close',event=>{if(!event.currentTarget.open)pendingRowsStart=null});
   document.querySelector('#rowsAll').addEventListener('click',()=>document.querySelectorAll('#rowsOptions input').forEach(input=>input.checked=true));
   document.querySelector('#gamesDuelCard').addEventListener('click',startDuel);
   document.querySelector('#duelExit').addEventListener('click',()=>showScreen('games'));

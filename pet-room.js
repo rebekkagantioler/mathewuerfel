@@ -1,7 +1,8 @@
 (() => {
   const maxEnergy = 8;
   const sleepDuration = 20_000;
-  const reward = 3;
+  const roundSize = 10;
+  const reward = 10;
   const goods = [
     {id:'apple', name:'Apfel', icon:'🍎', price:3, food:25},
     {id:'pear', name:'Birne', icon:'🍐', price:3, food:25},
@@ -25,6 +26,8 @@
   let wakeTimer;
   let activeRoom = 'bedroom';
   let selectedFoodId = null;
+  let eatingFood = null;
+  let eatingTimer;
 
   function roomFor(profile) {
     return profile.petRoom ||= {
@@ -34,24 +37,30 @@
   }
 
   function makeRound() {
-    const factor = randomInt(2, 5);
-    const multiplier = randomInt(2, 10);
-    const isPlus = randomInt(0, 1) === 1;
-    const a = randomInt(8, 20);
-    const b = randomInt(2, 8);
-    const half = randomInt(2, 10);
-    const double = randomInt(2, 10);
-    const tasks = [
-      {question:`${factor} × ${multiplier} = ?`, answer:factor * multiplier},
-      isPlus ? {question:`${a} + ${b} = ?`, answer:a + b} : {question:`${a} − ${b} = ?`, answer:a - b},
-      {question:`Was ist die Hälfte von ${half * 2}?`, answer:half},
-      {question:`Was ist das Doppelte von ${double}?`, answer:double * 2}
+    const a=randomInt(8,20), b=randomInt(2,7);
+    const factor=randomInt(2,5), perGroup=randomInt(2,10);
+    const half=randomInt(2,10), double=randomInt(2,10);
+    const apples=randomInt(3,9), extra=randomInt(2,6);
+    const applesBefore=randomInt(12,20), eaten=randomInt(2,6);
+    const bags=randomInt(2,6), pretzels=randomInt(3,8);
+    const biscuits=randomInt(3,8), berries=randomInt(3,9);
+    const tasks=[
+      {question:`${factor} × ${perGroup} = ?`,answer:factor*perGroup},
+      {question:`${a} + ${b} = ?`,answer:a+b},
+      {question:`${a} − ${b} = ?`,answer:a-b},
+      {question:`Was ist die Hälfte von ${half*2}?`,answer:half,kind:'half'},
+      {question:`Was ist das Doppelte von ${double}?`,answer:double*2,kind:'double'},
+      {question:`Im Korb liegen ${apples} Äpfel. Dazu kommen ${extra} Äpfel. Wie viele sind es jetzt?`,answer:apples+extra},
+      {question:`Im Vorrat sind ${applesBefore} Äpfel. ${eaten} werden gegessen. Wie viele bleiben?`,answer:applesBefore-eaten},
+      {question:`In ${bags} Tüten liegen je ${pretzels} Brezeln. Wie viele Brezeln sind es zusammen?`,answer:bags*pretzels},
+      {question:`Zwei Haustiere teilen ${biscuits*2} Kekse gerecht. Wie viele bekommt jedes?`,answer:biscuits,kind:'half'},
+      {question:`In einer Schale liegen ${berries} Beeren. In einer zweiten liegen genauso viele. Wie viele Beeren sind es zusammen?`,answer:berries*2,kind:'double'}
     ];
-    for (let index = tasks.length - 1; index > 0; index--) {
-      const other = randomInt(0, index);
-      [tasks[index], tasks[other]] = [tasks[other], tasks[index]];
+    for(let i=tasks.length-1;i>0;i--){
+      const other=randomInt(0,i);
+      [tasks[i],tasks[other]]=[tasks[other],tasks[i]];
     }
-    return {tasks, index:0};
+    return {tasks,index:0};
   }
 
   function currentProfile() {
@@ -129,8 +138,8 @@
 
   function renderQuestion(round) {
     const task = round.tasks[round.index];
-    const half = task.question.includes('Hälfte');
-    const double = task.question.includes('Doppelte');
+    const half = task.kind==='half'||task.question.includes('Hälfte');
+    const double = task.kind==='double'||task.question.includes('Doppelte');
     ui.RoundProgress.textContent = `Aufgabe ${round.index + 1} von ${round.tasks.length}`;
     ui.Question.textContent = task.question;
     ui.Lesson.classList.toggle('hidden', !half && !double);
@@ -152,23 +161,32 @@
       const item = goods.find(good => good.id === button.dataset.food);
       const count = room.food[item.id] || 0;
       hasFood ||= count > 0;
-      button.disabled = count === 0;
+      button.disabled = count === 0 || Boolean(eatingFood);
       button.setAttribute('aria-pressed', String(selectedFoodId === item.id));
       button.setAttribute('aria-label', `${item.name}, ${count} im Vorrat`);
       button.querySelector('small').textContent = `${count} im Vorrat`;
     }
     const selected = goods.find(item => item.id === selectedFoodId);
-    ui.BowlFood.dataset.foodArt = sleeping ? '' : selected?.id || '';
+    ui.Bedroom.classList.toggle('is-eating', Boolean(eatingFood));
+    ui.BowlFood.dataset.foodArt = sleeping ? '' : eatingFood?.id || selected?.id || '';
     ui.PantryMessage.textContent = sleeping ? `${name} schläft gerade.`
+      : eatingFood ? `${name} frisst gerade.`
       : room.fullness === 100 ? `${name} ist satt.`
       : hasFood ? 'Zieh das Futter zum Napf oder wähle es aus und tippe auf „Füttern“.' : 'Der Vorrat ist leer. Im Tierladen kannst du Futter kaufen.';
     ui.Feed.textContent = selected ? `Füttern · ${selected.name}` : 'Füttern';
-    ui.Feed.disabled = sleeping || room.fullness === 100 || !selected;
+    ui.Feed.disabled = sleeping || Boolean(eatingFood) || room.fullness === 100 || !selected;
+  }
+
+  function stopEating() {
+    window.clearTimeout(eatingTimer);
+    eatingFood=null;
+    ui.Bedroom.classList.remove('is-eating');
   }
 
   function showRoom(room) {
     const profile = currentProfile();
     if (!profile || activeRoom === room) return;
+    stopEating();
     activeRoom = room;
     ui.Animal.classList.remove('is-reacting');
     ui.CareFeedback.textContent = '';
@@ -258,6 +276,7 @@
   document.getElementById('openPetRoom').addEventListener('click', () => {
     const profile = getProfile();
     if (!profile) return showProfileSelection();
+    stopEating();
     shownProfile = profile.id;
     activeRoom = 'bedroom';
     selectedFoodId = null;
@@ -270,6 +289,7 @@
   });
   ui.Back.addEventListener('click', () => {
     window.clearTimeout(wakeTimer);
+    stopEating();
     showScreen('activities');
   });
   ui.ShowBedroom.addEventListener('click', () => showRoom('bedroom'));
@@ -278,14 +298,23 @@
 
   function feed(id) {
     return changeRoom(room => {
-      if (activeRoom !== 'dining' || room.wakeAt || room.fullness === 100) return false;
+      if (activeRoom !== 'dining' || eatingFood || room.wakeAt || room.fullness === 100) return false;
       const food = goods.find(item => item.id === id && item.food);
       if (!food || !room.food[food.id]) return false;
-      selectedFoodId = id;
+      selectedFoodId = null;
+      eatingFood = food;
       room.food[id]--;
       room.fullness = Math.min(100, room.fullness + food.food);
-      ui.CareFeedback.textContent = `${ui.Name.textContent} hat ${food.name} gefressen.`;
-      react(food.icon);
+      ui.CareFeedback.textContent = '';
+      ui.Animal.classList.remove('is-reacting');
+      eatingTimer=window.setTimeout(()=>{
+        stopEating();
+        const profile=currentProfile();
+        if(profile&&activeRoom==='dining'){
+          ui.CareFeedback.textContent=`${ui.Name.textContent} hat ${food.name} gefressen.`;
+          render(profile);
+        }
+      },1900);
       return true;
     });
   }
@@ -379,8 +408,12 @@
     if (!profile) return;
     const room = roomFor(profile);
     if (room.wakeAt || room.energy <= 0) return;
+    stopEating();
     if (!room.round) {
-      room.round = makeRound();
+      room.round=makeRound();
+      saveProfiles(profile);
+    }else if(room.round.tasks.length<roundSize){
+      room.round.tasks.push(...makeRound().tasks.slice(0,roundSize-room.round.tasks.length));
       saveProfiles(profile);
     }
     ui.Answer.value = '';
@@ -410,8 +443,8 @@
       if (screens.petGame.classList.contains('hidden') || !room.round || room.wakeAt || room.energy <= 0) return false;
       const task = room.round.tasks[room.round.index];
       if (roundDice && !roundDice.isReady()) {
-        ui.GameFeedback.textContent = task.question.includes('Hälfte')
-          ? 'Kreise zuerst eine Gruppe ein.' : 'Wähle zuerst das passende zweite Würfelbild.';
+        ui.GameFeedback.textContent = (task.kind==='half'||task.question.includes('Hälfte'))
+          ? 'Kreise zuerst eine Gruppe ein.' : 'Kreise zuerst beide Würfelbilder zusammen ein.';
         return false;
       }
       const answer = ui.Answer.value.trim();
@@ -419,16 +452,23 @@
         ui.GameFeedback.textContent = answer ? 'Versuch es noch einmal.' : 'Gib deine Lösung ein.';
         return false;
       }
-      room.coins += reward;
       react('♥');
-      room.energy--;
-      room.fullness = Math.max(0, room.fullness - 6);
-      room.cleanliness = Math.max(0, room.cleanliness - 5);
+
+      room.fullness = Math.max(0, room.fullness - 3);
+      room.cleanliness = Math.max(0, room.cleanliness - 2);
+      const length=room.round.tasks.length;
+      const usedEnergy=index=>Math.floor(index*(maxEnergy/2)/length);
+      const before=usedEnergy(room.round.index);
       room.round.index++;
-      const finished = room.round.index === room.round.tasks.length;
-      if (finished) room.round = null;
-      ui.Answer.value = '';
-      ui.GameFeedback.textContent = finished ? `Runde geschafft! Insgesamt ${4 * reward} Münzen verdient.` : `Richtig! +${reward} Münzen.`;
+      room.energy=Math.max(0,room.energy-usedEnergy(room.round.index)+before);
+      const finished=room.round.index===length;
+      if(finished){
+        room.round=null;
+        room.coins+=reward;
+      }
+      ui.Answer.value='';
+      ui.GameFeedback.textContent=finished?`Runde geschafft! Du bekommst ${reward} Münzen.`
+        : room.energy===0?'Richtig! Lass dein Tier schlafen, um die Runde fortzusetzen.':'Richtig!';
       return true;
     });
     if (answered) {

@@ -14,6 +14,20 @@ const point=element=>{
 const pointer=(element,type,{x,y},pointerType='touch')=>element.dispatchEvent(new PointerEvent(type,{
  pointerId:7,pointerType,button:0,buttons:type==='pointerup'?0:1,clientX:x,clientY:y,bubbles:true
 }));
+const drawCircle=(container,targets)=>{
+ const canvas=container.querySelector('canvas');
+ const boxes=targets.map(target=>target.getBoundingClientRect());
+ const l=Math.min(...boxes.map(box=>box.left))-3;
+ const r=Math.max(...boxes.map(box=>box.right))+3;
+ const t=Math.min(...boxes.map(box=>box.top))-3;
+ const b=Math.max(...boxes.map(box=>box.bottom))+3;
+ const points=[[l,t],[(l+r)/2,t],[r,t],[r,(t+b)/2],[r,b],[l,b],[l,(t+b)/2],[l,t]];
+ points.forEach(([clientX,clientY],index)=>{
+  canvas.dispatchEvent(new PointerEvent(index===0?'pointerdown':index===points.length-1?'pointerup':'pointermove',{
+   pointerId:23,button:0,clientX,clientY,bubbles:true
+  }));
+ });
+};
 const profile={id:'pet-room-test',name:'Test',emoji:'🌟'};
 teacherPreview=false;
 profiles=[profile];
@@ -56,29 +70,30 @@ for(let round=0;round<2;round++){
   get('Play').click();
  }
  const tasks=room.round.tasks;
- assert(tasks.length===4,'Wrong number of mixed tasks');
- assert(['×',/\+|−/,'Hälfte','Doppelte'].every(category=>tasks.filter(task=>task.question.match(category)).length===1),'Missing or duplicate mixed task type');
+ assert(tasks.length===10&&tasks.filter(task=>task.question.includes('liegen')||task.question.includes('gerecht')||task.question.includes('Vorrat')).length>=4,'Wrong number of tasks or missing word problems');
+ assert(['×',/\+|−/,'Hälfte','Doppelte'].every(category=>tasks.some(task=>task.question.match(category))),'Missing or duplicate mixed task type');
  const before=room.coins;
  submit(999);
  for(let digit=0;digit<3;digit++)key('Backspace');
  assert(room.coins===before&&room.round.index===0,'Wrong answer changed progress');
  for(const task of tasks){
   assert(get('Question').textContent===task.question,'Displayed question differs from round');
-  const explanation=/Hälfte|Doppelte/.test(task.question);
+  const explanation=Boolean(task.kind);
   assert(get('Lesson').classList.contains('hidden')!==explanation,'Wrong teaching hint visibility');
   if(explanation){
-   const half=task.question.includes('Hälfte');
-   const choices=[...get('Lesson').querySelectorAll('button.double-dice-picture')];
-   assert(choices.length===(half?2:3),'Interactive dice pictures are missing');
+   const half=task.kind==='half';
+   const groups=[...get('Lesson').querySelectorAll('.double-dice-picture')];
+   assert(groups.length===2,'Interactive dice groups missing');
    submit(task.answer);
-   assert(room.round.tasks[room.round.index]===task,'Answer accepted before working with dice');
+   assert(room.round.tasks[room.round.index]===task,'Answer accepted before drawing');
    for(const digit of String(task.answer))key('Backspace');
-   choices.find(button=>button.querySelectorAll('i').length===(half?task.answer:task.answer/2)).click();
+   drawCircle(get('Lesson'),half?groups.slice(0,1):groups);
   }
+  assert(room.coins===before,'Coins paid before round completed');
   submit(task.answer);
  }
  get('Form').requestSubmit();
- assert(!room.round&&room.coins===before+12,'Wrong reward or reward granted twice');
+ assert(!room.round&&room.coins===before+10,'Wrong reward or reward granted twice');
  assert(get('Animal').dataset.tiredness===(round===0?'tired':'exhausted'),'Pet appearance did not follow its energy');
 }
 assert(room.energy===0&&get('Replay').classList.contains('hidden'),'Playing remains available with an empty battery');
@@ -88,11 +103,28 @@ assert(getComputedStyle(sprite).backgroundImage.includes('animals-tired.png'),'D
 await checkArtwork(sprite);
 buy('pear');
 get('ShowDining').click();
-assert(room.food.pear===1&&room.food.apple===1&&room.coins===21,'Purchased food not added to the existing stock');
+assert(room.food.pear===1&&room.food.apple===1&&room.coins===17,'Purchased food not added to the existing stock');
 selectFood('pear');
 assert(get('BowlFood').dataset.foodArt==='pear','Selected food not shown in the bowl');
 await checkArtwork(get('BowlFood'));
+const startMeal=action=>{
+ const timeout=window.setTimeout;
+ let finish;
+ window.setTimeout=(fn,delay)=>{
+  if(delay===1900){finish=fn;return 0}
+  return timeout(fn,delay);
+ };
+ try { action(); } finally { window.setTimeout=timeout; }
+ assert(finish,'No meal animation was scheduled');
+ return finish;
+};
+const finishPear=startMeal(()=>get('Feed').click());
+assert(get('Bedroom').classList.contains('is-eating')&&get('BowlFood').dataset.foodArt==='pear','Food did not stay visible in the bowl during the meal');
+assert(!get('Animal').classList.contains('is-reacting'),'Pet jumped instead of chewing');
 get('Feed').click();
+assert(room.food.pear===0&&room.food.apple===1,'Feed was not locked during the meal');
+finishPear();
+assert(!get('Bedroom').classList.contains('is-eating')&&!get('BowlFood').dataset.foodArt,'Meal did not finish with an empty bowl');
 assert(room.food.pear===0&&room.food.apple===1&&get('Feed').disabled,'Feeding used a different item or did not clear the selected food');
 const apple=get('FoodList').querySelector('[data-food="apple"] .pet-food-art');
 pointer(apple,'pointerdown',point(apple));
@@ -101,14 +133,16 @@ pointer(apple,'pointercancel',point(get('BowlTarget')));
 assert(room.food.apple===1&&!document.querySelector('.pet-drag-ghost'),'Cancelled drag consumed food or left a ghost');
 pointer(apple,'pointerdown',point(apple));
 pointer(apple,'pointermove',point(get('BowlTarget')));
-pointer(apple,'pointerup',point(get('BowlTarget')));
+const finishApple=startMeal(()=>pointer(apple,'pointerup',point(get('BowlTarget'))));
+assert(get('BowlFood').dataset.foodArt==='apple','Dragged food not visible while eating');
+finishApple();
 assert(room.food.apple===0&&get('PantryMessage').textContent.includes('leer'),'Food dragged to bowl was not served');
 get('ShowBedroom').click();
 buy('rug');
 buy('rug');
-assert(room.furniture.rug&&room.coins===12&&!get('Rug').classList.contains('hidden'),'Room purchase not shown or charged twice');
+assert(room.furniture.rug&&room.coins===8&&!get('Rug').classList.contains('hidden'),'Room purchase not shown or charged twice');
 buy('lamp');
-assert(room.furniture.lamp&&room.coins===0&&!get('Lamp').classList.contains('hidden'),'Lamp purchase missing');
+assert(!room.furniture.lamp&&room.coins===8,'Lamp purchase did not check available coins');
 get('ShowBath').click();
 await checkArtwork(get('Bedroom'));
 const dirt=get('Dirt');

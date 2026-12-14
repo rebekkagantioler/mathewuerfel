@@ -105,9 +105,44 @@ function nextStory(){
   storyState.recent.push(template.id);storyState.recent=storyState.recent.slice(-8);storyState.seenThisRound.add(template.id);
   renderStoryQuestion();saveStoryRound();
 }
+function renderStoryPicture(task){
+  const picture=document.getElementById('storyPicture');
+  const board=document.getElementById('storyPictureGroups');
+  const groups=storyPictureGroups(task);
+  picture.open=false;
+  picture.classList.toggle('hidden',!groups.length);
+  board.replaceChildren();
+  for(const {label,icon,unit,groups:count,parts,numbered=true} of groups){
+    for(let i=0;i<count;i++){
+      const box=document.createElement('div');
+      box.className=label==='Tüte'?'story-picture-box story-picture-bag':'story-picture-box';
+      box.setAttribute('role','img');
+      const heading=numbered?`${label} ${i+1}`:label;
+      box.setAttribute('aria-label',`${heading}, ${parts.join(' und ')} ${unit}`);
+      const title=document.createElement('strong');
+      title.textContent=heading;
+      title.setAttribute('aria-hidden','true');
+      box.append(title);
+      for(const amount of parts){
+        const items=document.createElement('span');
+        items.className='story-picture-items';
+        items.setAttribute('aria-hidden','true');
+        for(let j=0;j<amount;j++){
+          const item=document.createElement('i');
+          item.textContent=icon;
+          items.append(item);
+        }
+        box.append(items);
+      }
+      board.append(box);
+    }
+  }
+}
+
 function renderStoryQuestion(work=''){
   const easy=storyState.question%2===0,tier=storyState.task.tier;
   storyUI.storyBadge.textContent=`Geschichte ${storyState.question+1} von ${STORIES_PER_ROUND} · ${easy?'Zum Warmwerden':'Zum Knobeln'} · ${tier} ${tier===1?'Schritt':'Schritte'}`;
+  renderStoryPicture(storyState.task);
   storyUI.storyText.textContent=storyState.task.text;storyUI.storyWork.value=work;storyUI.storyWork.disabled=storyState.locked;
   storyUI.storyFeedback.textContent=storyState.locked?'Diese Geschichte hast du bereits gelöst. ✨':'';
   storyUI.storyFeedback.className=storyState.locked?'feedback correct':'feedback';

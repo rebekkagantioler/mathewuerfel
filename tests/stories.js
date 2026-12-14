@@ -4,10 +4,22 @@ return (()=>{try {
  let generated=0;
  for(const template of STORY_TEMPLATES)for(let i=0;i<30;i++){
    const task=makeStoryTask(template,i%2===0);
+   const picture=storyPictureGroups(task);
+   assert(picture.length&&picture.every(group=>group.groups>0&&group.parts.every(part=>Number.isInteger(part)&&part>0)),'Missing or invalid picture: '+task.id);
    const work=task.steps.map((step,j)=>step+'='+task.results[j]).join('\n');
    assert(validateStoryWork(task,work),'Canonical rejected: '+template.id);
    assert(task.answer>=0&&Number.isInteger(task.answer),'Invalid answer');generated++;
  }
+ const example={id:'brezeltueten',numbers:[10,6]};
+ renderStoryPicture(example);
+ const picture=document.getElementById('storyPicture');
+ assert(!picture.classList.contains('hidden')&&!picture.open,'Brezel picture not offered or opened automatically');
+ picture.querySelector('summary').click();
+ assert(picture.open,'Picture disclosure did not open');
+ const bags=[...picture.querySelectorAll('.story-picture-bag')];
+ assert(bags.length===10&&bags.every(bag=>bag.querySelectorAll('i').length===6),'Expected ten bags with six pretzels each');
+ renderStoryPicture({id:'garten',numbers:[4,3,2,3]});
+ assert(!picture.open&&picture.querySelectorAll('.story-picture-box').length===6,'New story retained open picture or lost groups');
  const task={numbers:[3,4,5],answer:17};
  assert(validateStoryWork({numbers:[37,8],answer:45},'(30+7)+(3+5)=45'),'Number decomposition');
  assert(validateStoryWork({numbers:[37,8],answer:45},'8=10-2\n37+10=47\n47-2=45'),'Compensation strategy');

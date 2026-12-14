@@ -1,5 +1,5 @@
 const assert=(ok,message)=>{if(!ok)throw Error(message)};
-const timeout=window.setTimeout;window.setTimeout=()=>0;
+const timeout=window.setTimeout;let advance;window.setTimeout=(fn,delay)=>{if(delay===1450)advance=fn;return 0};
 try{
  teacherPreview=false;
  profiles=[{id:'minus',name:'Test',emoji:'🌟',facts:{},areaStars:Object.fromEntries(AREAS.map(a=>[a,0])),areaRecent:Object.fromEntries(AREAS.map(a=>[a,[]]))}];activeProfileId='minus';
@@ -10,7 +10,7 @@ try{
    assert(a>0&&a<=range&&b>0&&a>=b,'Out of range');
    for(const unit of [1,10,100,1000])assert(Math.floor(a/unit)%10>=Math.floor(b/unit)%10,'Beginner needs borrowing');
   }
-  const stats=minusLearning(profile,range);stats.correct=20;stats.recent=Array(10).fill(true);
+  const stats=minusLearning(profile,range);stats.correct=25;stats.recent=Array(10).fill(true);
   let exchanges=0;
   for(let n=0;n<500;n++){
    const {a,b}=makeMinusTask(profile,range);assert(a<=range&&a>=b,'Advanced range');
@@ -24,7 +24,7 @@ try{
   assert(a>=100&&a%10===0&&b===a%100,'Entry did not start by subtracting all the tens');
  }
  const bridgeStats=minusLearning(bridge,1000);
- bridgeStats.correct=20;bridgeStats.recent=Array(10).fill(true);
+ bridgeStats.correct=25;bridgeStats.recent=Array(10).fill(true);
  for(let attempt=0;attempt<30;attempt++){
   const simple=makeMinusTask(bridge,1000,1);
   const challenge=makeMinusTask(bridge,1000,2);
@@ -45,29 +45,32 @@ try{
  };
  document.getElementById('minusRange').value='10000';
  startPlaceValueGame('minus');
- assert(hidden()&&document.getElementById('minusStage').textContent.includes('0 von 10'),'Missing estimate-first flow or progress');
+ assert(hidden()&&document.getElementById('minusStage').textContent.includes('0 von 15'),'Missing estimate-first flow or progress');
  checkPlaceValue();
  assert(hidden()&&stats.recent.length===0,'Empty estimate revealed the houses or changed progress');
  submit(99999);
+ assert(elements.placeValueReading.classList.contains('hidden'),'Representation gave away the total');
  assert(!hidden()&&stats.recent.at(-1)===false,'First answer did not reveal the houses or record the attempt');
- const answer=placeValueState.answer;
- workshopAnswerInput('⌫');resetPlaceValue();
- assert(placeValueState.answer===answer,'Comparison changed the first answer');
+ const answer=placeValueState.firstAnswer;
  buildAnswer();
+ assert(!placeValueState.locked&&!advance,'Wrong answer moved on to the next task');
+ placeValueState.answer='';
+ submit(placeValueState.target);
+ assert(placeValueState.firstAnswer===answer,'Comparison lost the first answer');
  assert(stats.solved===1&&stats.correct===0&&stats.recent.length===1,'Corrected task should count as solved once');
  assert(elements.placeValueFeedback.textContent.includes(formatNumber(Number(answer))),'Missing comparison with original answer');
  assert(minusLearning(profile,100).correct===0,'Range progress mixed');
- elements.placeValueCheck.click();
- assert(hidden()&&document.getElementById('minusStage').textContent.includes('1 von 10'),'Next task did not reset the houses or update progress');
+ advance();
+ assert(hidden()&&document.getElementById('minusStage').textContent.includes('1 von 15'),'Next task did not reset the houses or update progress');
 
- stats.solved=9;
- submit(99999);buildAnswer();elements.placeValueCheck.click();
- assert(stats.solved===10&&getMinusStage(stats)==='Mehr Stellen','Correction cannot progress out of entry level');
- stats.correct=19;stats.recent=Array(9).fill(true);
- submit(placeValueState.target);buildAnswer();elements.placeValueCheck.click();
- assert(stats.correct===20&&getMinusStage(stats)==='Mit Entbündeln im Wechsel','Correct mental answers did not unlock occasional exchanges');
+ stats.solved=14;
+ submit(99999);buildAnswer();placeValueState.answer=String(placeValueState.target);checkPlaceValue();advance();
+ assert(stats.solved===15&&getMinusStage(stats)==='Mehr Stellen','Correction cannot progress out of entry level');
+ stats.correct=24;stats.recent=Array(9).fill(true);
+ submit(placeValueState.target);buildAnswer();advance();
+ assert(stats.correct===25&&getMinusStage(stats)==='Mit Entbündeln im Wechsel','Correct mental answers did not unlock occasional exchanges');
  const saved=JSON.parse(localStorage.getItem(STORAGE_KEY))[0].minusPractice['10000'];
- assert(saved.solved===11&&saved.correct===20&&saved.recent.at(-1)===true,'Progress was not persisted');
+ assert(saved.solved===16&&saved.correct===25&&saved.recent.at(-1)===true,'Progress was not persisted');
 
  // Use the existing exchange interaction after a first estimate.
  placeValueState.startValue=7000;placeValueState.secondNumber=500;placeValueState.target=6500;
@@ -108,7 +111,7 @@ try{
  assert(!shortcut.classList.contains('hidden')&&!hidden(),'Correct first answer did not offer optional shortcut');
  shortcut.click();
  assert(placeValueState.locked,'Mental shortcut failed');
- elements.placeValueCheck.click();
+ advance();
  submit(99999);
  assert(shortcut.classList.contains('hidden')&&!hidden(),'Wrong first answer allowed skipping the comparison');
  showScreen('activities');return 'Passed: generated tasks, separate ranges, estimate before houses, corrected tasks advance, confident answers unlock borrowing, saved progress, optional teacher shortcut, 7000−500';

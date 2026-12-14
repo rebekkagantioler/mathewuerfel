@@ -51,6 +51,7 @@ try{
  start('times');
  const groups=[...get('Board').querySelectorAll('.number-link-house')];
  const each=groups[0].querySelectorAll('.dice-spot.filled').length;
+ assert(groups.every(group=>group.querySelectorAll('.place-token-leaf').length===each),'House did not use the original green unit points');
  assert(groups.every(group=>group.querySelectorAll('.dice-spot.filled').length===each),'Unequal groups in multiplication picture');
  assert(get('Answer').readOnly&&get('Answer').inputMode==='none','System keyboard can open');
  submit(groups.length);

@@ -33,7 +33,8 @@
   function makeLinkHouse(count,title,description){
     const house=document.createElement('div');
     const roof=document.createElement('strong');
-    const dice=makeDiceBoard(count,{compact:true,icon:'●'});
+    const dice=makeDiceBoard(count,{compact:true});
+    dice.querySelectorAll('.filled').forEach(spot=>spot.replaceChildren(makePlaceToken(3)));
     house.className='number-link-house';
     house.setAttribute('role','img');
     house.setAttribute('aria-label',description);

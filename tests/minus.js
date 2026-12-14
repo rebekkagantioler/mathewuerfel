@@ -93,7 +93,10 @@ try{
  house(2).querySelector(`[data-slot="${first}"]`).dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
  assert(occupied(2).join()===rest.join(),'Exchange moved the wrong source point');
  const onesAfter=occupied(3);
- assert(onesAfter.length===14&&onesAfter.slice(0,4).join()===previousOnes.join(),'Exchange displaced existing ones');
+ assert(onesAfter.length===14&&onesAfter.slice(10).map(position=>Number(position)-10).join()===previousOnes.join(),'A full ten did not appear before the unchanged partial group');
+ const blocks=house(3).querySelectorAll('.place-ten');
+ assert(blocks[0].getBoundingClientRect().top===blocks[1].getBoundingClientRect().top
+  &&blocks[0].getBoundingClientRect().right<=blocks[1].getBoundingClientRect().left,'Ten blocks are not side-by-side');
  house(3).querySelector(`[data-slot="${onesAfter[8]}"]`).click();
  assert(occupied(3).join()===onesAfter.filter((_,index)=>index!==8).join(),'Removing an exchanged point shifted other points');
  resetPlaceValue();

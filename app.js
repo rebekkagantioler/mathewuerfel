@@ -721,7 +721,7 @@ function recordWorkshopAnswer(success){
 function renderPlaceValue(){
   renderWorkshopAnswer();
   const s=placeValueState;elements.placeValueHouses.replaceChildren();
-  elements.placeValueHouses.style.gridTemplateColumns=`repeat(${s.houseRange[1]-s.houseRange[0]+1},1fr)`;
+  elements.placeValueHouses.style.setProperty('--place-columns',s.houseRange[1]-s.houseRange[0]+1);
   for(let index=s.houseRange[0];index<=s.houseRange[1];index+=1){
     const count=s.counts[index];
     const house=document.createElement('section');house.className=`place-house place-${index}`;house.dataset.placeIndex=index;
@@ -737,6 +737,9 @@ function renderPlaceValue(){
         field.append(tokenEl);
       });
     }else{
+      field.classList.add('place-field-with-blocks');
+      const blocksRow=document.createElement('div');
+      blocksRow.className='place-blocks';
       const slots=isArithmeticWorkshop(s.mode)?getWorkshopSlots(index):null;
       const blocks=Math.max(1,slots?slots.length/10:Math.ceil(count/10));
       for(let block=0;block<blocks;block+=1){
@@ -746,8 +749,9 @@ function renderPlaceValue(){
         const topCount=Math.max(0,blockCount-5);
         const bottomCount=Math.min(5,blockCount);
         tenEl.append(makePlaceFive(index,topCount,offset,slots),makePlaceFive(index,bottomCount,offset+5,slots));
-        field.append(tenEl);
+        blocksRow.append(tenEl);
       }
+      field.append(blocksRow);
       field.querySelectorAll('.place-slot.filled').forEach((token,ordinal)=>{
         const position=slots?Number(token.dataset.slot):ordinal;
         const selected=s.selectedPlace===index&&s.selectedTokens.includes(position);
@@ -812,13 +816,11 @@ function renderPlaceValueTray(){
       button.className='place-tray-token plus-supply-token';
       button.dataset.placeAdd=index;
       button.disabled=!count;
-      button.setAttribute('aria-label',`${PLACE_NAMES[index]}, ${count} zum Dazulegen`);
-      const number=document.createElement('small');
-      number.textContent=formatNumber(PLACE_VALUES[index]);
+      button.setAttribute('aria-label',`${PLACE_NAMES[index]} mit dem Wert ${formatNumber(PLACE_VALUES[index])}, ${count} zum Dazulegen`);
       const remaining=document.createElement('small');
       remaining.className='plus-supply-count';
       remaining.textContent=`×${count}`;
-      button.append(makePlaceToken(index),number,remaining);
+      button.append(makePlaceToken(index),remaining);
       button.addEventListener('click',event=>{
         if(event.detail===0)addPlusPoint(index,true);
       });
@@ -906,7 +908,7 @@ function exchangePlaceSelection(from,amount,to,position){
       const spot=position??source.indexOf(true);
       if(!source[spot])return false;
       source[spot]=false;
-      destination.push(...Array(10).fill(true));
+      destination.unshift(...Array(10).fill(true));
     }else{
       const selected=s.mode!=='minus'?s.selectedTokens:source.map((filled,index)=>filled?index:-1).filter(index=>index>=0).slice(0,10);
       if(selected.length!==10||selected.some(index=>!source[index]))return false;

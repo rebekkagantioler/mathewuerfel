@@ -47,7 +47,9 @@ assert(!s.locked,'Plus accepted without placing its second summand');
 const house=index=>elements.placeValueHouses.children[index];
 const supply=()=>elements.placeValueTray.querySelector('[data-place-add="2"]');
 assert(elements.placeValueTray.querySelectorAll('.plus-supply-token').length===4,'Missing one of the four denominations');
-assert(supply().querySelector('.place-token-visual'),'Supply shows text instead of a token');
+const drawnToken=supply().querySelector('.place-token-visual');
+assert(drawnToken&&drawnToken.getBoundingClientRect().height>=28,'Supply token has no visible height');
+assert(drawnToken.querySelectorAll('.place-token-dot').length===10,'The ten token does not show its ten dots');
 const dragTo=index=>{
  const token=supply();
  token.setPointerCapture=()=>{};
@@ -70,6 +72,10 @@ for(let point=0;point<7;point++){
 }
 assert(supply().disabled,'Supply allowed too many tens');
 assert(s.counts[2]===12&&!s.remainingAddends.some(Boolean),'Place-value addition failed');
+const blocks=[...house(2).querySelectorAll('.place-ten')];
+assert(blocks[0].querySelectorAll('.filled').length===10&&blocks[1].querySelectorAll('.filled').length===2,'12 did not render as 10 and 2');
+assert(blocks[0].getBoundingClientRect().top===blocks[1].getBoundingClientRect().top
+ &&blocks[0].getBoundingClientRect().right<=blocks[1].getBoundingClientRect().left,'The two blocks are not side-by-side');
 checkPlaceValue();
 assert(!s.locked,'Unbundled result accepted');
 const points=()=>house(2).querySelectorAll('.filled');

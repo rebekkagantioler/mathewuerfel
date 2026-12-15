@@ -75,7 +75,6 @@ const AREA_NAMES={plus:'Plus',minus:'Minus',mal:'Mal',geteilt:'Geteilt',stellenw
 const OP_TO_AREA={'+':'plus','-':'minus','*':'mal','/':'geteilt'};
 
 const screens = {
-  numberLinksMenu: document.querySelector('#numberLinksMenuScreen'),
   numberLinks: document.querySelector('#numberLinksScreen'),
   petRoom: document.querySelector('#petRoomScreen'),
   petGame: document.querySelector('#petGameScreen'),
@@ -97,7 +96,7 @@ const screens = {
   divisionStart: document.querySelector('#divisionStartScreen'), division: document.querySelector('#divisionScreen'), divisionFinish: document.querySelector('#divisionFinishScreen'),
   teacher: document.querySelector('#teacherScreen'),
   games: document.querySelector('#gamesScreen'),
-  conceptStart: document.querySelector('#conceptStartScreen'), concept: document.querySelector('#conceptScreen'), conceptFinish: document.querySelector('#conceptFinishScreen'),
+  concept: document.querySelector('#conceptScreen'), conceptFinish: document.querySelector('#conceptFinishScreen'),
   numberLine:document.querySelector('#numberLineScreen'),numberLineFinish:document.querySelector('#numberLineFinishScreen'),
   placeValueStart:document.querySelector('#placeValueStartScreen'),placeValue:document.querySelector('#placeValueScreen'),placeValueFinish:document.querySelector('#placeValueFinishScreen'),
   familyStart:document.querySelector('#familyStartScreen'),family:document.querySelector('#familyScreen'),familyFinish:document.querySelector('#familyFinishScreen'),
@@ -141,7 +140,7 @@ const elements = {
   emojiGrid: document.querySelector('#emojiGrid'), profileModalTitle: document.querySelector('#profileModalTitle'),
   profileLevelSummary: document.querySelector('#profileLevelSummary'), switchProfileButton: document.querySelector('#switchProfileButton'),
   editProfileName: document.querySelector('#editProfileName'), saveProfileName: document.querySelector('#saveProfileName'), cloudBackupButton: document.querySelector('#cloudBackupButton'),
-  activityRewardsButton: document.querySelector('#activityRewardsButton'), levelOverview:document.querySelector('#levelOverview'),
+  levelOverview:document.querySelector('#levelOverview'),
   rewardsModal: document.querySelector('#rewardsModal'), closeRewards: document.querySelector('#closeRewards'),
   rewardSummary: document.querySelector('#rewardSummary'), themeGrid: document.querySelector('#themeGrid'), tileGrid: document.querySelector('#tileGrid'), gameRewardGrid:document.querySelector('#gameRewardGrid'),
   shopHomeButton: document.querySelector('#shopHomeButton'), shopEmoji: document.querySelector('#shopEmoji'), shopScore: document.querySelector('#shopScore'),
@@ -178,11 +177,11 @@ const elements = {
   catchFlash: document.querySelector('#catchFlash'),
   leaveModal: document.querySelector('#leaveModal'), leaveLevelText: document.querySelector('#leaveLevelText'), leaveLevelBar: document.querySelector('#leaveLevelBar'), leaveRewardText: document.querySelector('#leaveRewardText'), stayButton: document.querySelector('#stayButton'), leaveButton: document.querySelector('#leaveButton'),
   levelUpModal: document.querySelector('#levelUpModal'), levelUpNumber: document.querySelector('#levelUpNumber'), levelUpUnlocks: document.querySelector('#levelUpUnlocks'), levelUpClose: document.querySelector('#levelUpClose'),
-  understandActivity: document.querySelector('#understandActivity'), malActivity: document.querySelector('#malActivity'), numbersActivity: document.querySelector('#numbersActivity'), everydayActivity: document.querySelector('#everydayActivity'), gamesBack: document.querySelector('#gamesBack'), gamesEyebrow: document.querySelector('#gamesEyebrow'), gamesTitle: document.querySelector('#gamesTitle'), gamesDescription: document.querySelector('#gamesDescription'), conceptBack: document.querySelector('#conceptBack'), conceptHome: document.querySelector('#conceptHome'),
+  malActivity: document.querySelector('#malActivity'), numbersActivity: document.querySelector('#numbersActivity'), gamesBack: document.querySelector('#gamesBack'), gamesEyebrow: document.querySelector('#gamesEyebrow'), gamesTitle: document.querySelector('#gamesTitle'), gamesDescription: document.querySelector('#gamesDescription'), conceptHome: document.querySelector('#conceptHome'),
   gamesTimesCard: document.querySelector('#gamesTimesCard'), gamesDivisionCard: document.querySelector('#gamesDivisionCard'), gamesFamilyCard: document.querySelector('#gamesFamilyCard'),
   gamesCatchCard: document.querySelector('#gamesCatchCard'), gamesCatchStatus: document.querySelector('#gamesCatchStatus'), gamesCatchLock: document.querySelector('#gamesCatchLock'),
   gamesPipeCard: document.querySelector('#gamesPipeCard'), gamesPipeStatus: document.querySelector('#gamesPipeStatus'), gamesPipeLock: document.querySelector('#gamesPipeLock'),
-  gamesRaceCard: document.querySelector('#gamesRaceCard'), gamesRaceStatus: document.querySelector('#gamesRaceStatus'), gamesRaceLock: document.querySelector('#gamesRaceLock'), gamesShopCard: document.querySelector('#gamesShopCard'), gamesPlaceValueCard: document.querySelector('#gamesPlaceValueCard'), gamesNumberLineCard: document.querySelector('#gamesNumberLineCard'),
+  gamesRaceCard: document.querySelector('#gamesRaceCard'), gamesRaceStatus: document.querySelector('#gamesRaceStatus'), gamesRaceLock: document.querySelector('#gamesRaceLock'), gamesShopCard: document.querySelector('#gamesShopCard'), gamesNumberLineCard: document.querySelector('#gamesNumberLineCard'),
   conceptTitle: document.querySelector('#conceptTitle'), conceptSymbol: document.querySelector('#conceptSymbol'), conceptScore: document.querySelector('#conceptScore'), conceptProgress: document.querySelector('#conceptProgress'), conceptStory: document.querySelector('#conceptStory'), conceptObjects: document.querySelector('#conceptObjects'), conceptLiveEquation: document.querySelector('#conceptLiveEquation'), conceptInstruction: document.querySelector('#conceptInstruction'), conceptAction: document.querySelector('#conceptAction'), conceptAnswerArea: document.querySelector('#conceptAnswerArea'), conceptAnswerZone: document.querySelector('#conceptAnswerZone'), conceptRemainderArea: document.querySelector('#conceptRemainderArea'), conceptRemainderZone: document.querySelector('#conceptRemainderZone'), conceptDelete: document.querySelector('#conceptDelete'), conceptCheck: document.querySelector('#conceptCheck'), conceptFeedback: document.querySelector('#conceptFeedback'), conceptNumberArea: document.querySelector('#conceptNumberArea'), conceptNumberTray: document.querySelector('#conceptNumberTray'), conceptFinishText: document.querySelector('#conceptFinishText'), conceptFinalScore: document.querySelector('#conceptFinalScore'), conceptAgain: document.querySelector('#conceptAgain'), conceptChoose: document.querySelector('#conceptChoose'),
   conceptDragArea: document.querySelector('#conceptDragArea'), conceptAppleToken: document.querySelector('#conceptAppleToken'), conceptDropZone: document.querySelector('#conceptDropZone'),
   numberLineHome:document.querySelector('#numberLineHome'),numberLineScore:document.querySelector('#numberLineScore'),numberLineProgress:document.querySelector('#numberLineProgress'),numberLineTask:document.querySelector('#numberLineTask'),numberLineHint:document.querySelector('#numberLineHint'),numberLineVisual:document.querySelector('#numberLineVisual'),numberLineFeedback:document.querySelector('#numberLineFeedback'),numberLineCheck:document.querySelector('#numberLineCheck'),numberLineFinalScore:document.querySelector('#numberLineFinalScore'),numberLineFinishText:document.querySelector('#numberLineFinishText'),numberLineAgain:document.querySelector('#numberLineAgain'),numberLineChoose:document.querySelector('#numberLineChoose'),
@@ -246,7 +245,12 @@ function addGlobalHomeButtons(){
 }
 
 function openGamesCategory(category) {
-  const copy={play:['Spiele','Wähle ein Spiel und dann deine Rechenarten'],mal:['Mal & Geteilt','Rechnen, verstehen und spielen'],zahlen:['Große Zahlen','Stellenwerte bauen und Zahlensprünge entdecken'],alltag:['Rechnen im Alltag','Finde die passende Rechenart in Geschichten']}[category];
+  const copy={
+    plus:['Plus & Minus','Ergänzen, dazulegen und wegnehmen'],
+    mal:['Mal & Geteilt','Gleiche Gruppen bilden, verteilen und Reihen üben'],
+    zahlen:['Zahlen entdecken','Verdoppeln, halbieren, Zahlen bauen und am Zahlenstrahl üben'],
+    play:['Rechenspiele','Wähle ein Spiel und dann deine Rechenarten'],
+  }[category];
   document.querySelectorAll('[data-game-category]').forEach(item=>item.classList.toggle('hidden',item.dataset.gameCategory!==category));
   elements.gamesEyebrow.textContent=category==='play'?'Mit Mathe spielen':'Mathe trainieren';elements.gamesTitle.textContent=copy[0];elements.gamesDescription.textContent=copy[1];showScreen('games');
 }
@@ -544,7 +548,11 @@ function checkNumberLine(){
 function finishNumberLineGame(){elements.numberLineFinalScore.textContent=numberLineState.score;elements.numberLineFinishText.textContent=`${numberLineState.score} von 8 Aufgaben auf dem festen Zahlenstrahl beim ersten Versuch geschafft.`;showScreen('numberLineFinish');maybeShowLevelUp()}
 
 const PLACE_VALUES=[1000,100,10,1],PLACE_NAMES=['Tausender','Hunderter','Zehner','Einer'],PLACE_SHORT=['T','H','Z','E'];
-function openPlaceValueWorkshop(){showScreen('placeValueStart')}
+function openPlaceValueWorkshop(mode){
+  document.getElementById('workshopTitle').textContent=mode==='plus'?'Plus-Werkstatt':'Minus-Werkstatt';
+  document.querySelectorAll('[data-place-mode]').forEach(button=>button.classList.toggle('hidden',button.dataset.placeMode!==mode));
+  showScreen('placeValueStart');
+}
 function startPlaceValueGame(mode){
   if(mode==='plus'||mode==='times')elements.placeValueHouses.before(elements.placeValueTray);
   else elements.placeValueHouses.after(elements.placeValueTray);
@@ -2652,7 +2660,7 @@ function renderProfileHeader() {
   elements.levelAvatar.innerHTML=profileAvatarArt(profile);
   elements.levelNow.textContent=`Level ${getRewardLevel(profile)}`;
   const progress=getLevelProgress(profile);
-  elements.levelRewardText.textContent='Alle Lernbereiche sammeln gemeinsam Punkte';
+  elements.levelRewardText.textContent='Mein Belohnungsstudio';
   elements.levelProgressBar.parentElement.classList.remove('hidden');
   elements.levelProgressBar.style.width=`${progress.progress/progress.target*100}%`;
   elements.levelProgressText.textContent=`${progress.progress} von 50 Punkten · noch ${progress.missing} bis Level ${progress.level+1}`;
@@ -2881,9 +2889,10 @@ elements.againButton.addEventListener('click', () => startGame(state.mode));
 elements.chooseButton.addEventListener('click', () => showScreen('start'));
 elements.profileButton.addEventListener('click', openProfileSettings);
 elements.activityProfileButton.addEventListener('click', openProfileSettings);
-elements.understandActivity.addEventListener('click',()=>showScreen('conceptStart'));elements.conceptBack.addEventListener('click',()=>showScreen('activities'));elements.conceptHome.addEventListener('click',()=>confirmLeaveGame('conceptStart'));document.querySelectorAll('[data-concept]').forEach(button=>button.addEventListener('click',()=>startConceptGame(button.dataset.concept)));elements.conceptAction.addEventListener('click',()=>advanceConcept());elements.conceptDelete.addEventListener('click',removeConceptDigit);elements.conceptCheck.addEventListener('click',checkConceptAnswer);elements.conceptAgain.addEventListener('click',()=>startConceptGame(conceptState.operation));elements.conceptChoose.addEventListener('click',()=>showScreen('conceptStart'));
+document.getElementById('plusMinusActivity').addEventListener('click',()=>openGamesCategory('plus'));
+elements.conceptHome.addEventListener('click',()=>confirmLeaveGame('games'));document.querySelectorAll('[data-concept]').forEach(button=>button.addEventListener('click',()=>startConceptGame(button.dataset.concept)));elements.conceptAction.addEventListener('click',()=>advanceConcept());elements.conceptDelete.addEventListener('click',removeConceptDigit);elements.conceptCheck.addEventListener('click',checkConceptAnswer);elements.conceptAgain.addEventListener('click',()=>startConceptGame(conceptState.operation));elements.conceptChoose.addEventListener('click',()=>showScreen('games'));
 document.getElementById('playActivity').addEventListener('click',()=>openGamesCategory('play'));
-elements.malActivity.addEventListener('click',()=>openGamesCategory('mal'));elements.numbersActivity.addEventListener('click',()=>openGamesCategory('zahlen'));elements.everydayActivity.addEventListener('click',()=>openGamesCategory('alltag'));elements.gamesBack.addEventListener('click',()=>showScreen('activities'));
+elements.malActivity.addEventListener('click',()=>openGamesCategory('mal'));elements.numbersActivity.addEventListener('click',()=>openGamesCategory('zahlen'));elements.gamesBack.addEventListener('click',()=>showScreen('activities'));
 elements.gamesTimesCard.addEventListener('click', () => showScreen('start'));
 elements.gamesDivisionCard.addEventListener('click',()=>showScreen('divisionStart'));
 elements.gamesFamilyCard.addEventListener('click',()=>showScreen('familyStart'));
@@ -2892,19 +2901,20 @@ elements.gamesPipeCard.addEventListener('click',startPipeGame);
 elements.gamesRaceCard.addEventListener('click',startRaceGame);
 elements.gamesShopCard.addEventListener('click', openShopWorld);
 document.getElementById('gamesTimesWorkshop').addEventListener('click',()=>startPlaceValueGame('times'));
-elements.gamesPlaceValueCard.addEventListener('click', openPlaceValueWorkshop);
+document.querySelectorAll('[data-workshop]').forEach(button=>button.addEventListener('click',()=>openPlaceValueWorkshop(button.dataset.workshop)));
+document.querySelectorAll('[data-place-topic]').forEach(button=>button.addEventListener('click',()=>startPlaceValueGame(button.dataset.placeTopic)));
 elements.gamesNumberLineCard.addEventListener('click',()=>startNumberLineGame());
 document.querySelectorAll('[data-number-line-mode]').forEach(button=>button.addEventListener('click',()=>startNumberLineGame(button.dataset.numberLineMode)));
 elements.numberLineHome.addEventListener('click',()=>confirmLeaveGame('games'));elements.numberLineCheck.addEventListener('click',checkNumberLine);elements.numberLineAgain.addEventListener('click',startNumberLineGame);elements.numberLineChoose.addEventListener('click',()=>showScreen('games'));
-elements.placeValueBack.addEventListener('click',()=>showScreen('games'));elements.placeValueHome.addEventListener('click',()=>confirmLeaveGame(placeValueState.mode==='times'?'games':'placeValueStart'));document.querySelectorAll('[data-place-mode]').forEach(button=>button.addEventListener('click',()=>startPlaceValueGame(button.dataset.placeMode)));elements.placeValueReset.addEventListener('click',resetPlaceValue);elements.placeValueCheck.addEventListener('click',checkPlaceValue);elements.placeValueAgain.addEventListener('click',()=>startPlaceValueGame(placeValueState.mode));elements.placeValueChoose.addEventListener('click',()=>placeValueState.mode==='times'?showScreen('games'):openPlaceValueWorkshop());
+elements.placeValueBack.addEventListener('click',()=>showScreen('games'));elements.placeValueHome.addEventListener('click',()=>confirmLeaveGame(['plus','minus'].includes(placeValueState.mode)?'placeValueStart':'games'));document.querySelectorAll('[data-place-mode]').forEach(button=>button.addEventListener('click',()=>startPlaceValueGame(button.dataset.placeMode)));elements.placeValueReset.addEventListener('click',resetPlaceValue);elements.placeValueCheck.addEventListener('click',checkPlaceValue);elements.placeValueAgain.addEventListener('click',()=>startPlaceValueGame(placeValueState.mode));elements.placeValueChoose.addEventListener('click',()=>['plus','minus'].includes(placeValueState.mode)?openPlaceValueWorkshop(placeValueState.mode):showScreen('games'));
 elements.familyBack.addEventListener('click',()=>showScreen('games'));elements.familyExactMode.addEventListener('click',()=>startFamilyGame('exact'));elements.familyRemainderMode.addEventListener('click',()=>startFamilyGame('remainder'));elements.familyHome.addEventListener('click',()=>confirmLeaveGame('familyStart'));elements.familyAgain.addEventListener('click',()=>startFamilyGame(familyState.mode));elements.familyChoose.addEventListener('click',()=>showScreen('familyStart'));
-elements.backToActivities.addEventListener('click', () => showScreen('games'));
-elements.leaveShopButton.addEventListener('click', () => showScreen('games'));
+elements.backToActivities.addEventListener('click', () => showScreen('storyMenu'));
+elements.leaveShopButton.addEventListener('click', () => showScreen('storyMenu'));
 elements.shopHomeButton.addEventListener('click',()=>confirmLeaveGame('shopWorld',openShopWorld));
 document.querySelectorAll('.store-station').forEach((station) => station.addEventListener('click', () => startShopGame(station.dataset.station)));
 elements.operationChoices.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => chooseShopOperation(button.dataset.operation, button)));
 elements.shopAgain.addEventListener('click',()=>startShopGame(shopState.station));
-elements.shopChoose.addEventListener('click', () => showScreen('games'));
+elements.shopChoose.addEventListener('click', () => showScreen('storyMenu'));
 elements.catchHome.addEventListener('click', () => confirmLeaveGame('games',()=>{catchState.running=false;clearCatchBubbles();cancelAnimationFrame(catchState.frame)}));
 elements.catchBack.addEventListener('click',()=>showScreen('games'));elements.catchMixedMode.addEventListener('click',()=>startCatchGame('mixed'));
 elements.catchAgain.addEventListener('click', () => startCatchGame(catchState.mode));
@@ -2963,7 +2973,6 @@ elements.levelUpModal.addEventListener('click',event=>{if(event.target===element
 elements.leaveButton.addEventListener('click',()=>{const action=pendingLeaveAction;elements.leaveModal.classList.add('hidden');pendingLeaveAction=null;action?.()});
 elements.leaveModal.addEventListener('click',event=>{if(event.target===elements.leaveModal)closeLeaveModal()});
 elements.switchProfileButton.addEventListener('click', showProfileSelection);
-elements.activityRewardsButton.addEventListener('click', openRewards);
 elements.levelOverview.addEventListener('click',openRewards);
 elements.closeRewards.addEventListener('click', () => elements.rewardsModal.classList.add('hidden'));
 elements.saveProfileName.addEventListener('click', () => {

@@ -12,8 +12,8 @@ const submit=value=>{
 };
 try{
  showScreen('activities');
- document.getElementById('openNumberLinks').click();
- assert(!screens.numberLinksMenu.classList.contains('hidden'),'Practice menu missing');
+ document.getElementById('plusMinusActivity').click();
+ assert(!screens.games.classList.contains('hidden'),'Practice menu missing');
  start('ten');
  const found=new Set();
  get('Picture').open=false;
@@ -51,6 +51,9 @@ try{
  assert(profile.areaStars.minus===1&&get('Feedback').classList.contains('correct'),'Inverse could not be completed');
 
  get('Back').click();
+ assert(!screens.games.classList.contains('hidden')&&elements.gamesTitle.textContent==='Plus & Minus','Incorrect return from the inverse exercise');
+ document.getElementById('malActivity').click();
+ assert(!document.querySelector('[data-number-links="times"]').classList.contains('hidden'),'Repeated addition is missing from Mal & Geteilt');
  start('times');
  const groups=[...get('Board').querySelectorAll('.number-link-house')];
  const each=groups[0].querySelectorAll('.dice-spot.filled').length;

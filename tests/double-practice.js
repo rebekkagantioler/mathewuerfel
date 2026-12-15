@@ -4,7 +4,7 @@ const profile={id:'double-practice-test',name:'Test',emoji:'🌟',areaStars:{},a
 profiles=[profile];
 activeProfileId=profile.id;
 teacherPreview=false;
-openGamesCategory('mal');
+document.getElementById('numbersActivity').click();
 document.getElementById('gamesDoubleChainCard').click();
 assert(!screens.doublePracticeStart.classList.contains('hidden'),'Dedicated mode menu missing');
 const setMode=mode=>document.querySelector(`[data-double-mode="${mode}"]`).click();

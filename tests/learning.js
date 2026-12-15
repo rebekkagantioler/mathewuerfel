@@ -6,7 +6,8 @@ try{
  document.querySelectorAll('.screen').forEach(screen=>screen.style.animation='none');
  openGamesCategory('mal');
  const cards=[...document.querySelectorAll('#gamesScreen button[data-game-category="mal"]')];
- assert(cards[0].id==='gamesTimesCard'&&cards[1].id==='gamesDivisionCard','Wrong practice order');
+ assert(cards[0].dataset.concept==='*'&&cards[1].dataset.concept==='/'
+  &&cards.indexOf(elements.gamesTimesCard)<cards.indexOf(elements.gamesDivisionCard),'Wrong practice order');
  practiceRows.times=new Set();renderPracticeRows('times');showScreen('start');
  elements.modeGrid.children[2].click();elements.modeGrid.children[6].click();
  assert(practiceRows.times.size===2&&screens.game.classList.contains('hidden'),'Click started round before Continue');

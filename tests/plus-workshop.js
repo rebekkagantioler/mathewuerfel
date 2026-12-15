@@ -31,7 +31,8 @@ for(const range of [100,1000,10000]){
 }
 delete profile.plusPractice;
 document.getElementById('minusRange').value='1000';
-openPlaceValueWorkshop();
+document.getElementById('plusMinusActivity').click();
+document.querySelector('[data-workshop="plus"]').click();
 document.querySelector('[data-place-mode="plus"]').click();
 assert(elements.placeValueModeTitle.textContent==='Plus-Werkstatt','Plus not reachable from the workshop menu');
 assert(elements.placeValueHouses.classList.contains('hidden'),'Plus displayed houses before answer');

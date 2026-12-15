@@ -1,5 +1,5 @@
 (() => {
-  const ui=Object.fromEntries(['MenuBack','Back','Title','Task','Picture','Board','Form','Label','Before','After','Answer','Check','Feedback']
+  const ui=Object.fromEntries(['Back','Title','Task','Picture','Board','Form','Label','Before','After','Answer','Check','Feedback']
     .map(key=>[key,document.getElementById(`numberLinks${key}`)]));
   const names={ten:'Verliebte Zahlen',inverse:'Plus und Minus gehören zusammen',times:'Von Plus zu Mal'};
   let round;
@@ -114,13 +114,10 @@
     ui.Feedback.className=`feedback ${kind}`;
   }
 
-  function openMenu(){
+  ui.Back.addEventListener('click',()=>{
     window.clearTimeout(nextTimer);
-    showScreen('numberLinksMenu');
-  }
-  document.getElementById('openNumberLinks').addEventListener('click',openMenu);
-  ui.MenuBack.addEventListener('click',()=>showScreen('activities'));
-  ui.Back.addEventListener('click',openMenu);
+    showScreen('games');
+  });
   document.querySelectorAll('[data-number-links]').forEach(button=>button.addEventListener('click',()=>{
     const profile=getProfile();
     if(!profile)return showProfileSelection();

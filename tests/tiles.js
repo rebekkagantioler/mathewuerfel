@@ -5,7 +5,7 @@ profiles=[profile];
 activeProfileId=profile.id;
 teacherPreview=false;
 document.getElementById('gamesStoriesCard').click();
-for(const id of ['storyClassic','storyCashier','storyTiles']){
+for(const id of ['storyClassic','storyCashier','storyTiles','gamesShopCard']){
  assert(document.getElementById(id).getBoundingClientRect().width>0,'Missing story menu entry: '+id);
 }
 document.getElementById('storyClassic').click();

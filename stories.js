@@ -225,7 +225,7 @@ function openStoryMenu(){
   showScreen('storyMenu');
 }
 document.getElementById('gamesStoriesCard').addEventListener('click',openStoryMenu);
-document.getElementById('storyMenuBack').addEventListener('click',()=>showScreen('games'));
+document.getElementById('storyMenuBack').addEventListener('click',()=>showScreen('activities'));
 document.getElementById('storyClassic').addEventListener('click',openStories);
 storyUI.storyHome.addEventListener('click',()=>{saveStoryRound();openStoryMenu()});
 document.getElementById('storyBegin').addEventListener('click',startStories);

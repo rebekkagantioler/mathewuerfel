@@ -21,7 +21,7 @@ try{
  }
  showScreen('activities');
  document.getElementById('playActivity').click();
- assert(document.getElementById('gamesTitle').textContent==='Spiele','Independent game area missing');
+ assert(document.getElementById('gamesTitle').textContent==='Rechenspiele','Independent game area missing');
  document.getElementById('gamesDuelCard').click();
  choose([]);
  start();

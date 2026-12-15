@@ -1551,32 +1551,36 @@ button.double-dice-picture[aria-pressed="true"] {
   .duel-driving { grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr); }
 }
 
-#openNumberLinks { display: block; margin: 18px auto; }
 .number-links-board { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; padding: 8px 0; }
-.number-links-frame {
+.number-links-ten-house {
+  --house-green: #498b58;
+  width: 88px;
+}
+.number-links-ten-house > strong {
   display: grid;
-  grid-template-columns: repeat(5, 28px);
-  gap: 4px;
-  padding: 5px;
-  border: 2px solid #769486;
-  border-radius: 9px;
-  background: #fff;
+  place-items: end center;
+  height: 23px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: var(--house-green);
+  color: #fff;
 }
-.number-links-frame span {
-  aspect-ratio: 1;
-  border: 1px solid #b1c9ba;
-  border-radius: 5px;
-  background: #f6f9f7;
+.number-links-ten-house .dice-board {
+  display: grid;
+  gap: 0;
+  border: 2px solid var(--house-green);
 }
-.number-links-frame .filled::before {
-  content: '';
-  display: block;
-  width: 70%;
-  aspect-ratio: 1;
-  margin: 15%;
-  border-radius: 50%;
-  background: #477a64;
+.number-links-ten-house .dice-five {
+  width: 84px;
+  height: 84px;
+  border: 0;
+  border-radius: 0;
+  background: #c4dfb9;
+  box-shadow: none;
 }
+.number-links-ten-house .dice-five + .dice-five { border-top: 2px solid var(--house-green); }
+.number-links-ten-house .dice-spot { width: 24px; height: 24px; background: #fff; }
+.number-links-ten-house .dice-spot.filled { background: var(--house-green); }
+.number-links-ten-house .dice-spot:nth-child(3) { left: 30px; top: 30px; }
 .number-links-board .dice-board.compact {
   grid-template-columns: 58px;
   grid-template-rows: repeat(2, 58px);

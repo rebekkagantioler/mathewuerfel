@@ -11,16 +11,19 @@ const submit=value=>{
  get('Form').requestSubmit();
 };
 try{
- showScreen('conceptStart');
+ showScreen('activities');
  document.getElementById('openNumberLinks').click();
  assert(!screens.numberLinksMenu.classList.contains('hidden'),'Practice menu missing');
  start('ten');
  const found=new Set();
  get('Picture').open=false;
  for(let i=0;i<9;i++){
-  const whole=get('Board').querySelectorAll('.number-links-frame span').length;
-  const given=get('Board').querySelectorAll('.number-links-frame .filled').length;
+  const whole=get('Board').querySelectorAll('.number-links-ten-house .dice-spot').length;
+  const given=get('Board').querySelectorAll('.number-links-ten-house .filled').length;
   found.add(given);
+  const floors=get('Board').querySelectorAll('.number-links-ten-house .dice-five');
+  assert(floors.length===2&&floors[0].querySelectorAll('.filled').length===Math.max(0,given-5)
+   &&floors[1].querySelectorAll('.filled').length===Math.min(5,given),'Ten partners do not fill the lower floor first');
   if(i===0){
    submit(99);
    assert(get('Feedback').classList.contains('wrong')&&!advance,'Wrong complement allowed advancement');

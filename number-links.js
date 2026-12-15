@@ -46,7 +46,7 @@
 
   function renderPicture(task){
     ui.Board.replaceChildren();
-    ui.Picture.querySelector('summary').textContent=round.mode==='ten'?'Zehnerfeld':'Würfelhäuser als Bildhilfe';
+    ui.Picture.querySelector('summary').textContent=round.mode==='ten'?'Würfelhaus':'Würfelhäuser als Bildhilfe';
     if(round.mode==='times'){
       for(let group=0;group<task.groups;group++){
         ui.Board.append(makeLinkHouse(task.each,`Gruppe ${group+1}`,`Gruppe ${group+1} mit ${task.each} Punkten. Sie gehört zu einem Summanden.`));
@@ -72,16 +72,21 @@
       ui.Board.append(house);
       return;
     }
-    const grid=document.createElement('div');
-    grid.className='number-links-frame';
-    grid.setAttribute('role','img');
-    grid.setAttribute('aria-label',`${task.given} gefüllte Felder von ${task.whole}`);
-    for(let index=0;index<task.whole;index++){
-      const dot=document.createElement('span');
-      dot.className=index<task.given?'filled':'';
-      grid.append(dot);
-    }
-    ui.Board.append(grid);
+    const house=document.createElement('div');
+    house.className='number-links-ten-house';
+    house.setAttribute('role','img');
+    house.setAttribute('aria-label',`Einerhaus mit ${task.given} grünen und ${task.whole-task.given} freien Plätzen`);
+    const roof=document.createElement('strong');
+    roof.textContent='E';
+    const dice=makeDiceBoard(task.whole,{icon:''});
+    [...dice.children].forEach((floor,index)=>{
+      const count=index===0?Math.max(0,task.given-5):Math.min(5,task.given);
+      [...floor.children].forEach((dot,spot)=>{
+        dot.classList.toggle('filled',DICE5_PATTERNS[count].includes(spot));
+      });
+    });
+    house.append(roof,dice);
+    ui.Board.append(house);
   }
 
   function render(){
@@ -114,7 +119,7 @@
     showScreen('numberLinksMenu');
   }
   document.getElementById('openNumberLinks').addEventListener('click',openMenu);
-  ui.MenuBack.addEventListener('click',()=>showScreen('conceptStart'));
+  ui.MenuBack.addEventListener('click',()=>showScreen('activities'));
   ui.Back.addEventListener('click',openMenu);
   document.querySelectorAll('[data-number-links]').forEach(button=>button.addEventListener('click',()=>{
     const profile=getProfile();

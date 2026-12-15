@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zahlen-abenteuer-v65';
+const CACHE_NAME = 'zahlen-abenteuer-v66';
 const CORE_ASSETS = [
   './', './index.html', './app.js', './collection.js', './duel.js', './story-pool.js', './stories.js', './exercise-difficulty.js', './cashier.js', './tiles.js', './double-dice.js', './double-practice.js', './pet-room.js', './number-pad.js', './number-links.js', './updates.js',
   './assets/accessories/cat-crown.png',
